@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# KiCad
+*.lck
+*-backups/
+fp-info-cache
+\#auto_saved_files#
+pcb/build/

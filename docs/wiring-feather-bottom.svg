@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 134" width="1600" height="1340" font-family="Helvetica, Arial, sans-serif">
+<rect width="160" height="134" fill="#ffffff"/>
+<text x="4" y="7" font-size="3.4" font-weight="bold" fill="#222">Festival Stalker prototype: Feather underside (solder side)</text>
+<text x="4" y="11.5" font-size="2" fill="#555">Seen from below, flipped left to right: USB is now on the right.</text>
+<text x="4" y="14.5" font-size="2" fill="#555">Solder each wire to the stub of the header pin that sticks out below the Feather.</text>
+<rect x="47.00" y="52.00" width="50.80" height="22.86" rx="1.4" fill="#1d1d1f" stroke="#000000" stroke-width="0.3"/>
+<circle cx="96.20" cy="53.60" r="0.9" fill="#fff" stroke="#666" stroke-width="0.2"/>
+<circle cx="48.60" cy="53.60" r="0.9" fill="#fff" stroke="#666" stroke-width="0.2"/>
+<circle cx="96.20" cy="73.26" r="0.9" fill="#fff" stroke="#666" stroke-width="0.2"/>
+<circle cx="48.60" cy="73.26" r="0.9" fill="#fff" stroke="#666" stroke-width="0.2"/>
+<rect x="92.80" y="59.43" width="6.00" height="8.00" rx="0.6" fill="none" stroke="#bbbbbb" stroke-width="0.3" stroke-dasharray="1,0.8"/>
+<rect x="49.50" y="55.40" width="16.00" height="16.00" rx="0.3" fill="none" stroke="#bbbbbb" stroke-width="0.3" stroke-dasharray="1,0.8"/>
+<text x="57.50" y="64.03" font-size="1.4" text-anchor="middle" fill="#ccc">RFM95 (on top)</text>
+<text x="79.80" y="64.03" font-size="1.6" text-anchor="middle" fill="#fff" font-weight="bold">Feather M0 LoRa, underside</text>
+<rect x="47.10" y="62.23" width="1.80" height="2.40" rx="0.3" fill="#e8c46a" stroke="#8a6d1f" stroke-width="0.2"/>
+<text x="49.60" y="63.93" font-size="1.2" text-anchor="start" fill="#fff" font-weight="bold">ANT</text>
+<circle cx="91.45" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="88.91" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="86.37" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="83.83" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="81.29" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="78.75" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="76.21" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="73.67" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="71.13" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="68.59" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="66.05" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="63.51" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="60.97" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="58.43" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="55.89" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="53.35" cy="73.59" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="81.29" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="78.75" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="76.21" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="73.67" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="71.13" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="68.59" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="66.05" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="63.51" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="60.97" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="58.43" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="55.89" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<circle cx="53.35" cy="53.27" r="0.8" fill="#c7c7c7" stroke="#7d7d7d" stroke-width="0.2"/>
+<polyline points="81.29,53.27 81.29,44.00 103.80,44.00" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.9"/>
+<polyline points="81.29,53.27 81.29,44.00 103.80,44.00" fill="none" stroke="#e02020" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="81.29" cy="53.27" r="0.75" fill="#e02020" stroke="#fff" stroke-width="0.2"/>
+<text x="104.80" y="44.60" font-size="1.8" text-anchor="start" fill="#222">BAT → ring PWR (and + of the 470 µF)</text>
+<text x="80.84" y="54.67" font-size="1.2" text-anchor="start" transform="rotate(90 80.84 54.67)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">BAT</text>
+<polyline points="60.97,53.27 60.97,39.00 103.80,39.00" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.9"/>
+<polyline points="60.97,53.27 60.97,39.00 103.80,39.00" fill="none" stroke="#2bd14f" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="60.97" cy="53.27" r="0.75" fill="#2bd14f" stroke="#fff" stroke-width="0.2"/>
+<text x="104.80" y="39.60" font-size="1.8" text-anchor="start" fill="#222">6 → 470 Ω → ring DIN</text>
+<text x="60.52" y="54.67" font-size="1.2" text-anchor="start" transform="rotate(90 60.52 54.67)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">6</text>
+<polyline points="55.89,53.27 55.89,34.00 103.80,34.00" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.9"/>
+<polyline points="55.89,53.27 55.89,34.00 103.80,34.00" fill="none" stroke="#f2c200" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="55.89" cy="53.27" r="0.75" fill="#f2c200" stroke="#fff" stroke-width="0.2"/>
+<text x="104.80" y="34.60" font-size="1.8" text-anchor="start" fill="#222">SCL → LSM303 SCL</text>
+<text x="55.44" y="54.67" font-size="1.2" text-anchor="start" transform="rotate(90 55.44 54.67)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">SCL</text>
+<polyline points="53.35,53.27 53.35,29.00 103.80,29.00" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.9"/>
+<polyline points="53.35,53.27 53.35,29.00 103.80,29.00" fill="none" stroke="#1e88ff" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="53.35" cy="53.27" r="0.75" fill="#1e88ff" stroke="#fff" stroke-width="0.2"/>
+<text x="104.80" y="29.60" font-size="1.8" text-anchor="start" fill="#222">SDA → LSM303 SDA</text>
+<text x="52.90" y="54.67" font-size="1.2" text-anchor="start" transform="rotate(90 52.90 54.67)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">SDA</text>
+<polyline points="88.91,73.59 88.91,84.00 103.80,84.00" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.9"/>
+<polyline points="88.91,73.59 88.91,84.00 103.80,84.00" fill="none" stroke="#ff8c1a" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="88.91" cy="73.59" r="0.75" fill="#ff8c1a" stroke="#fff" stroke-width="0.2"/>
+<text x="104.80" y="84.60" font-size="1.8" text-anchor="start" fill="#222">3V → LSM303 3V</text>
+<text x="88.46" y="72.19" font-size="1.2" text-anchor="start" transform="rotate(-90 88.46 72.19)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">3V</text>
+<polyline points="83.83,73.59 83.83,89.00 103.80,89.00" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.9"/>
+<polyline points="83.83,73.59 83.83,89.00 103.80,89.00" fill="none" stroke="#111111" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="83.83" cy="73.59" r="0.75" fill="#111111" stroke="#fff" stroke-width="0.2"/>
+<text x="104.80" y="89.60" font-size="1.8" text-anchor="start" fill="#222">GND → ring GND and LSM303 GND (2 wires)</text>
+<text x="83.38" y="72.19" font-size="1.2" text-anchor="start" transform="rotate(-90 83.38 72.19)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">GND</text>
+<text x="57.98" y="72.19" font-size="1.2" text-anchor="start" transform="rotate(-90 57.98 72.19)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">RX</text>
+<text x="55.44" y="72.19" font-size="1.2" text-anchor="start" transform="rotate(-90 55.44 72.19)" fill="#fff" font-weight="bold" stroke="#1d1d1f" stroke-width="0.45" paint-order="stroke">TX</text>
+<text x="6" y="98" font-size="2" font-weight="bold" fill="#222">Stack, side view</text>
+<rect x="16" y="102" width="50.8" height="1.6" fill="#1d1d1f"/>
+<text x="69" y="103.3" font-size="1.6" fill="#222">GPS FeatherWing (short male headers, 3002)</text>
+<rect x="22.05" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="24.59" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="27.13" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="29.67" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="32.21" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="34.75" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="37.29" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="39.83" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="42.37" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="44.91" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="47.45" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="49.99" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="52.53" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="55.07" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="57.61" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="60.15" y="103.6" width="0.6" height="5" fill="#d4af37"/>
+<rect x="21" y="105.6" width="41" height="3.4" fill="#333"/>
+<text x="69" y="107.8" font-size="1.6" fill="#222">short female headers (2940), soldered to the Feather</text>
+<rect x="16" y="109" width="50.8" height="1.6" fill="#1d1d1f"/>
+<text x="69" y="110.4" font-size="1.6" fill="#222">Feather M0 LoRa</text>
+<rect x="22.05" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="24.59" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="27.13" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="29.67" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="32.21" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="34.75" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="37.29" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="39.83" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="42.37" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="44.91" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="47.45" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="49.99" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="52.53" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="55.07" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="57.61" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<rect x="60.15" y="110.6" width="0.6" height="2.4" fill="#d4af37"/>
+<polyline points="24.89,112.5 24.89,114.5 18.89,116" fill="none" stroke="#ff8c1a" stroke-width="0.6"/>
+<polyline points="29.97,112.5 29.97,114.5 21.97,116" fill="none" stroke="#111111" stroke-width="0.6"/>
+<text x="69" y="113.6" font-size="1.6" fill="#222">wires soldered to the pin stubs below</text>
+<text x="6" y="123" font-size="1.8" fill="#333">• RX/TX carry the GPS serial link through the headers: no wires there.</text>
+<text x="6" y="126" font-size="1.8" fill="#333">• Dry-fit the stack first. If the parts under the GPS wing touch the RFM95 or the JST, use standard-height headers.</text>
+<text x="6" y="129" font-size="1.8" fill="#333">• Insulate the joints (heat shrink): the pins are only 2.54 mm apart.</text>
+</svg>

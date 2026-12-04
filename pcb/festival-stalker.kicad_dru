@@ -1,0 +1,3 @@
+(version 1)
+(rule "small pads may have one thermal spoke"
+	(constraint min_resolved_spokes 1))
