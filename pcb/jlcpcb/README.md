@@ -83,7 +83,7 @@ differ slightly.
 | PCBA Qty | 5 | Assembling fewer saves the parts cost of the missing boards, but not the fixed fees (setup, stencil, feeders). |
 | Edge Rails / Fiducials | **Added by JLCPCB** | Standard PCBA needs at least 70 × 70 mm and fiducials. The board is 68 mm and has no fiducials. JLCPCB adds 5 mm rails with fiducials, using mouse bites on irregular boards. |
 | Remove edge rails before delivery | Optional (extra fee) | By default the boards arrive with the rails attached. Snapping them off yourself is easy; sand the mouse-bite nubs flush either way, because the case leaves only 0.8 mm around the board. |
-| Confirm Parts Placement | **Yes** | A JLCPCB engineer checks rotations and asks you to approve them. JLCPCB's footprints sometimes use a different zero rotation than KiCad's. Check the 16 LEDs (rotated to follow the ring), the E22 (pin 1 at the dot), the RP2350 (rotated 180°), the USB-C and the SOT-23 parts. Also check **L1, the RP2350's core inductor: its polarity dot must be on pad 1 (the +1V1 side)**, see the [RP2350 layout checklist](../README.md#rp2350-layout-checklist). |
+| Confirm Parts Placement | **Yes** | A JLCPCB engineer checks rotations and asks you to approve them. JLCPCB's footprints sometimes use a different zero rotation than KiCad's. Check the 29 LEDs (rotated to follow the ring), the E22 (pin 1 at the dot), the RP2350 (rotated 180°), the USB-C and the SOT-23 parts. Also check **L1, the RP2350's core inductor: its polarity dot must be on pad 1 (the +1V1 side)**, see the [RP2350 layout checklist](../README.md#rp2350-layout-checklist). |
 | Photo confirmation, X-ray, conformal coating | No | Not needed for a prototype run. |
 
 **BOM matching after upload:**
@@ -94,7 +94,7 @@ differ slightly.
   JLCPCB has none either, pre-order it through JLCPCB's parts sourcing or
   consign it (buy it at Mouser or DigiKey and send it to JLCPCB). Don't
   swap in another inductor.
-- **The 16 LEDs get "The processing of this component is difficult."**
+- **The 29 LEDs get "The processing of this component is difficult."**
   This is expected. JLCPCB rates the WS2812B-2020-V6 (C52917434) as high
   assembly difficulty: a 2 × 2 mm part, moisture-sensitive (MSL 5), so it
   has to be baked before reflow. Order normally. JLCPCB reviews the order
@@ -109,7 +109,7 @@ differ slightly.
 
 ## Rough total
 
-The [PCB README](../README.md#cost-estimate-5-boards) estimates about $282 before
+The [PCB README](../README.md#cost-estimate-5-boards) estimates about $288 before
 shipping and VAT. The options above add about $25 (ENIG $17, white mask $5,
 file confirmation $1, plus the rail and edge handling JLCPCB quotes after
 upload). Shipping was quoted at about $25 (UPS Express Saver, DDP) for the

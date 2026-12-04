@@ -47,8 +47,9 @@ flat when you want to find your friends.
    distance from its own position. At festival distances (< a few km) a flat
    equirectangular approximation is accurate enough.
 4. **Orient.** The tilt-compensated compass gives the tracker's heading, so
-   `relative angle = bearing − heading`, which is then mapped to one of the 16
-   LEDs (22.5° each).
+   `relative angle = bearing − heading`, which is then mapped to the nearest
+   LED: one of 16 (22.5° apart) on the prototype's NeoPixel ring, one of 29
+   (about 11° apart) on the single board.
 5. **Display.** The LED at that angle lights up in the peer's color, brighter
    when closer. A peer within the **proximity threshold** (configurable,
    default 50 m) blinks. Stale peers fade out.
@@ -224,20 +225,24 @@ a relayed entry overwrite your own position. Drop entries older than ~30 min.
 - GPS bearings are relative to true north, but the compass points to
   magnetic north. Correct for magnetic declination, which is roughly 1–3° E
   in Western Europe and can be configured.
-- Light low-pass filtering keeps the LEDs from jittering. 22.5° per LED
-  hides most of the noise anyway.
+- Light low-pass filtering keeps the LEDs from jittering. The LED spacing
+  (22.5° on the prototype, about 11° on the single board) hides most of the
+  noise anyway.
 
 ## Display
 
-- One LED = 22.5°. When two peers land on the same LED, alternate between
-  their colors.
+- One LED covers 22.5° on the prototype and about 11° on the single board,
+  so peers a little apart in direction still get their own LEDs there. When
+  two peers land on the same LED, alternate between their colors.
 - Distance → brightness on a roughly logarithmic scale, e.g. full brightness
   at 50 m and dimmest at 1 km or more.
 - Within the proximity threshold (default 50 m), the peer's LED blinks.
 - When a peer goes stale (no update in a few minutes), its LED fades.
   Eventually it is hidden.
 - At startup, or while the tracker has no GPS fix, show a status animation.
-- Keep overall brightness low. 16 LEDs at full white draw ~1 A.
+- Keep overall brightness low. All LEDs at full white draw about 1 A (16
+  NeoPixels on the prototype, or 29 smaller LEDs at about 36 mA each on the
+  single board).
 
 ## Power budget (rough)
 

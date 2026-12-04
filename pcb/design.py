@@ -31,17 +31,32 @@ import math
 # ── Board ────────────────────────────────────────────────────────────────────
 BOARD_R = 34.0          # round board, 68 mm across
 LED_R = 31.6            # radius of the LED centres
-N_LEDS = 16
-# The LEDs sit half a step off 12 o'clock (theta = 11.25 + 22.5 k), so the
-# USB-C connector (6 o'clock) and the power switch (4:30) fit in gaps between
-# them at the board edge. The LEDs on either side of those two gaps are moved
-# 1.25-2.25 degrees outward to make room; the firmware uses this table.
-LED_THETA = [11.25 + 22.5 * k for k in range(N_LEDS)]
-LED_THETA[5], LED_THETA[6] = 122.5, 147.5      # power switch at 135
-LED_THETA[7], LED_THETA[8] = 166.5, 193.5      # USB-C at 180
-# The data chain starts at the LED nearest the MCU's LED pin (k = 4, just
-# below 3 o'clock) and runs clockwise.
-LED_CHAIN_START = 4
+# About 11 degrees apart, spread evenly over the free arcs of the edge. Four
+# things cross the LED band and need gaps: the power switch (135), the USB-C
+# receptacle (180), the battery connector (225, its plug overhangs the band)
+# and the LoRa antenna cable (it crosses the band between about 289 and 300
+# on its way to the E22's IPEX, see the case). The firmware uses this table.
+LED_STEP = 11.25
+# (first, last) LED angle of each free arc
+LED_ARCS = [(147.5, 166.5),      # switch .. USB-C
+            (193.5, 213.75),     # USB-C .. battery connector
+            (236.25, 288.5),     # battery connector .. antenna cable
+            (300.0, 482.5)]      # antenna cable .. switch (wraps past 12 o'clock)
+
+
+def _ring():
+    out = []
+    for a, b in LED_ARCS:
+        n = max(1, round((b - a) / LED_STEP))
+        out += [round((a + (b - a) * i / n) % 360, 2) for i in range(n + 1)]
+    return sorted(out)
+
+
+LED_THETA = _ring()     # clockwise from just past 12 o'clock
+N_LEDS = len(LED_THETA)
+# The data chain starts at the LED nearest the MCU's LED pin (just below 3
+# o'clock) and runs clockwise.
+LED_CHAIN_START = min(range(N_LEDS), key=lambda k: abs(LED_THETA[k] - 101.25))
 
 # ── Library shortcuts ───────────────────────────────────────────────────────
 R0402 = "Resistor_SMD:R_0402_1005Metric"
@@ -121,7 +136,7 @@ part("D1", "Device:LED", "Red", "LED_SMD:LED_0603_1608Metric", {"1": "CHRG", "2"
 part("J2", "Connector_Generic_MountingPin:Conn_01x02_MountingPin", "Battery", "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
      {"1": "VBAT", "2": "GND", "MP": "GND"}, at_edge(225.0, 23.5), lcsc="C295747", label="BAT")
 # J2 sits inward with its opening facing the edge; the plug reaches over the
-# gap between LEDs 9 and 10, so the cable leaves the board there.
+# gap between LEDs 16 and 17, so the cable leaves the board there.
 # Slide switch: common (2) drives the regulator's enable to VBAT (on) or GND (off).
 # It only switches the enable line (the switch is rated 50 mA).
 part("SW2", "Switch:SW_SPDT", "MSK12C02", "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -246,7 +261,7 @@ C("C37", "10uF", "+3V3", "GND", (16.8, -4.4, 90))
 R("R17", "10k", "SDA", "+3V3", (12.0, -3.4, 90))
 R("R18", "10k", "SCL", "+3V3", (13.0, -3.4, 90))
 
-# ── LED ring: 16 x WS2812B-2020 (V6, 3.3 V data OK) on a switched VBAT rail ─
+# ── LED ring: 29 x WS2812B-2020 (V6, 3.3 V data OK) on a switched VBAT rail ─
 # P-FET high-side switch, gate pulled to VBAT, pulled low by an N-FET from
 # LED_EN. 10 k pull-down keeps the ring off during boot (RP2350-E9). While the
 # ring is off, the firmware must hold the data line low.

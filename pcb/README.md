@@ -5,7 +5,7 @@ Everything on one round board, assembled by JLCPCB:
 - LoRa module (Ebyte E22-900M22S, SX1262)
 - GPS (u-blox MAX-M10S with an 18 mm ceramic patch)
 - Compass and accelerometer (LSM303AGR)
-- 16 RGB LEDs around the edge
+- 29 RGB LEDs around the edge, about 11° apart
 - LiPo charger, USB-C and a power switch
 
 ![3D render, top](render-top.png)
@@ -23,19 +23,19 @@ Estimated on 2026-12-04 from JLCPCB part prices and JLCPCB's published assembly 
 
 | Item | Cost |
 | --- | --: |
-| Parts, $31.75 per board (34 part types) | $158.75 |
+| Parts, $32.80 per board (34 part types) | $164.00 |
 | Feeder fees: Standard PCBA charges $1.53 per part type, Basic parts included | $52.02 |
 | Setup ($25.56), stencil ($8.21), handling (≥ $14.93), packing ($0.50) | $49.20 |
-| Soldering: 404 SMT joints per board at $0.0016, plus hand-soldering the patch ($3.58 + $0.02 per joint) | $6.90 |
+| Soldering: 482 SMT joints per board at $0.0016, plus hand-soldering the patch ($3.58 + $0.02 per joint) | $7.52 |
 | PCB: 4 layers, 68 mm round, 5 pcs, with edge rails (estimate; see below) | ~$15 |
-| **JLCPCB order, before shipping and VAT** | **~$282** |
+| **JLCPCB order, before shipping and VAT** | **~$288** |
 | LoRa antennas, 5 × Molex 211140-0100 (LCSC C3285486), ordered separately | $13 |
-| **Total for 5 trackers, before shipping and VAT** | **~$295, about $59 per tracker** |
+| **Total for 5 trackers, before shipping and VAT** | **~$301, about $60 per tracker** |
 
 Notes:
-- **Shipping and VAT.** Shipping to the Netherlands (~$20–35) and 21% import VAT bring the total to roughly $380, about $75 per tracker delivered. Batteries and cases are extra.
-- **Biggest parts.** Three parts make up 74% of the parts cost per board: the MAX-M10S GPS ($10.78), the E22 LoRa module ($6.92) and the LSM303AGR ($5.79).
-- **Fixed costs.** About $100 of the order (setup, stencil, handling, feeders) is fixed, so it adds $20 per board at 5 boards. A 6th to 10th board costs only about $33 each.
+- **Shipping and VAT.** Shipping to the Netherlands (~$20–35) and 21% import VAT bring the total to roughly $385, about $77 per tracker delivered. Batteries and cases are extra.
+- **Biggest parts.** Three parts make up 72% of the parts cost per board: the MAX-M10S GPS ($10.78), the E22 LoRa module ($6.92) and the LSM303AGR ($5.79).
+- **Fixed costs.** About $100 of the order (setup, stencil, handling, feeders) is fixed, so it adds $20 per board at 5 boards. A 6th to 10th board costs only about $34 each.
 - **Why Standard PCBA.** The LSM303AGR and the WS2812B-2020 LEDs are "Standard only" parts. Economic PCBA (cheaper setup, no fees for Basic parts) isn't available with them.
 - **Edge rails.** Standard PCBA needs boards of at least 70 × 70 mm, so let JLCPCB add edge rails (an option in the PCB order), or panelize.
 - **Possible savings:**
@@ -53,7 +53,7 @@ Notes:
 | LoRa | E22-900M22S on SPI0. TXEN is tied to DIO2 (the SX1262 switches TX itself), and RXEN is a GPIO. DIO3 powers the module's TCXO (firmware: 2.2 V). |
 | GPS | MAX-M10S on UART0 (9600 baud NMEA by default), TIMEPULSE and EXTINT to GPIOs. VCC and V_IO are switched by a P-FET (GP2, low = on); V_BCKP stays powered, so fixes after power-up are hot starts. The passive patch connects directly to RF_IN through a short 50 Ω line (the module has an LNA and SAW filter). |
 | Compass | LSM303AGR on I2C1 (accelerometer 0x19, magnetometer 0x1E), 10 kΩ pull-ups. Both accelerometer interrupts and the magnetometer's DRDY go to GPIOs. |
-| LEDs | 16 × WS2812B-2020 V6 (specified for 3.3 V data at battery voltage), 100 nF each, on a VBAT rail switched by a P-FET with an N-FET driver (GP17, high = on). Data from GP10 through 1 kΩ. |
+| LEDs | 29 × WS2812B-2020 V6 (specified for 3.3 V data at battery voltage), 100 nF each, on a VBAT rail switched by a P-FET with an N-FET driver (GP17, high = on). Data from GP10 through 1 kΩ. |
 
 ### GPIO map
 
@@ -75,13 +75,29 @@ Notes:
 
 ### LED positions
 
-The LEDs are numbered clockwise from 12 o'clock, k = 0–15. LED k sits at 11.25° + 22.5°·k, with four exceptions:
-- LEDs 5 and 6 are at 122.5° and 147.5°, making room for the switch at 135°.
-- LEDs 7 and 8 are at 166.5° and 193.5°, making room for USB-C at 180°.
+There are 29 LEDs, numbered clockwise from 12 o'clock, k = 0–28. They sit about 11° apart (9.5–11.5°), spread evenly over the parts of the edge that are free. Four things cross the LED band and leave gaps:
 
-The data chain starts at LED 4 (101.25°, just below 3 o'clock) and runs clockwise. Chain position i is LED k = (i + 4) mod 16. The firmware should map bearings to LEDs with this angle table (`LED_THETA` in `design.py`), not by dividing by 22.5°.
+| Gap | Between LEDs | Width |
+| --- | --- | --- |
+| Power switch, 135° | 10 (122.5°) and 11 (147.5°) | 25° |
+| USB-C, 180° | 13 (166.5°) and 14 (193.5°) | 27° |
+| Battery connector and plug, 225° | 16 (213.75°) and 17 (236.25°) | 22.5° |
+| LoRa antenna cable, about 294° | 22 (288.5°) and 23 (300°) | 11.5°, a normal step |
 
-"Forward" (bearing 0°) is the board's 12 o'clock, between LEDs 15 and 0. The LSM303AGR's axes relative to the board are set by its footprint orientation (pin 1 marked on the silkscreen). Confirm them at bring-up as for the prototype.
+Angles (degrees clockwise from 12 o'clock):
+
+```
+ k   0      1      2      3      4      5      6      7      8      9
+     8.44   19.84  31.25  42.66  54.06  65.47  76.88  88.28  99.69  111.09
+ k   10     11     12     13     14     15     16     17     18     19
+     122.5  147.5  157    166.5  193.5  203.62 213.75 236.25 246.7  257.15
+ k   20     21     22     23     24     25     26     27     28
+     267.6  278.05 288.5  300    311.41 322.81 334.22 345.62 357.03
+```
+
+The data chain starts at LED 8 (99.69°, just below 3 o'clock) and runs clockwise. Chain position i is LED k = (i + 8) mod 29. The firmware should map bearings to LEDs with this angle table (`LED_THETA` in `design.py`), not by dividing the circle evenly. It can also split brightness between the two LEDs either side of a bearing, to show directions between them.
+
+"Forward" (bearing 0°) is the board's 12 o'clock, between LEDs 28 and 0. The LSM303AGR's axes relative to the board are set by its footprint orientation (pin 1 marked on the silkscreen). Confirm them at bring-up as for the prototype.
 
 ### Firmware notes
 
@@ -123,7 +139,7 @@ Files are in [`jlcpcb/`](jlcpcb/):
 **Order options:** see [jlcpcb/README.md](jlcpcb/README.md) for every option to change from JLCPCB's defaults, the PCB remark for the edge rails, and two PCB fixes to make first. In short: 4 layers, stackup JLC04161H-7628 (the 0.35 mm GPS feed line is ~50 Ω on it), ENIG or lead-free HASL, Standard PCBA on the top side, edge rails and fiducials added by JLCPCB, and parts placement confirmed. The GNSS patch (AE1) is through-hole and hand-soldered by JLCPCB. The SWD/RUN test pads and the LoRa antenna aren't assembled.
 
 **Check the part orientation in JLCPCB's assembly preview before ordering.** JLCPCB's footprints sometimes use a different zero rotation than KiCad's, often for SOT-23, SOIC, USB-C and LED parts. Pay particular attention to:
-- the 16 LEDs, which are rotated to follow the ring;
+- the 29 LEDs, which are rotated to follow the ring;
 - the E22 module (pin 1 at the dot);
 - the RP2350 (rotated 180°).
 
@@ -145,7 +161,7 @@ Stock on 2026-12-04, from LCSC and the JLCPCB catalog mirror. JLCPCB's own assem
 | TP4054-42-SOT25R | C32574 | Preferred | 47,212 (JLCPCB) | $0.15 |
 | RT9080-33GJ5 | C841192 | Extended | 21,649 (JLCPCB) | $0.12 |
 | XC6206P332MR | C5446 | Basic | 664,781 (JLCPCB) | $0.12 |
-| WS2812B-2020-V6 (×16) | C52917434 | Extended | 959,663 (JLCPCB) | $0.08 |
+| WS2812B-2020-V6 (×29) | C52917434 | Extended | 959,663 (JLCPCB) | $0.08 |
 | AO3401A (×2), 2N7002 | C15127, C8545 | Basic | > 800,000 | $0.07, $0.02 |
 | MSK12C02 slide switch | C431540 | Extended | 219,244 (JLCPCB) | $0.06 |
 | TS-1187A button, KT-0603R LED | C318884, C2286 | Basic | > 400,000 | $0.02, $0.01 |

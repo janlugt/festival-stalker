@@ -7,10 +7,11 @@
 //
 // Stack (z, mm):
 //   0.0 .. 1.6   floor (LoRa flex antenna lies in a recess in it)
-//   1.6 .. 9.1   battery cavity (LiPo up to 6.5 mm thick)
-//   9.1 .. 10.7  PCB, resting on ribs, clamped by the lid's lip
-//  14.2          shell rim = underside of the lid (2.7 mm air above LEDs)
-//  17.4          top of the lid
+//   1.6 .. 10.6  battery cavity (LiPo up to 8 mm thick), bat_t + 1 mm
+//  10.6 .. 12.2  PCB, resting on ribs, clamped by the lid's lip
+//  15.7          shell rim = underside of the lid (2.7 mm air above LEDs)
+//  18.9          top of the lid
+// The heights follow bat_t: a thicker battery raises the board and the lid.
 //
 // The lid is held by a 3-lug bayonet: place it with the lid mark 20 deg
 // anticlockwise of the lanyard ear, press down, twist clockwise until it
@@ -43,8 +44,8 @@ ring_alpha = 0.55;
 bat_w = 35;
 // Battery length incl. protection PCB (wires leave toward 225 deg)
 bat_l = 52;
-// Battery thickness (cavity is 7.5 mm)
-bat_t = 6.5;
+// Battery thickness; the cavity is 1 mm deeper (foam tape, swelling)
+bat_t = 8;
 // Shift of the battery toward 135 deg, making room for the antenna
 bat_shift = 3;
 
@@ -65,19 +66,21 @@ $fn = 160;
 board_r = 34.0;
 board_t = 1.6;
 led_r = 31.6;
-led_theta = [for (k = [0:15])
-    k == 5 ? 122.5 : k == 6 ? 147.5 : k == 7 ? 166.5 : k == 8 ? 193.5
-           : 11.25 + 22.5 * k];
+// LED_THETA in pcb/design.py
+led_theta = [
+    8.44, 19.84, 31.25, 42.66, 54.06, 65.47, 76.88, 88.28, 99.69, 111.09,
+    122.5, 147.5, 157, 166.5, 193.5, 203.62, 213.75, 236.25, 246.7, 257.15,
+    267.6, 278.05, 288.5, 300, 311.41, 322.81, 334.22, 345.62, 357.03];
 
 // --- shell ---
 wall = 1.8;
 r_in = 34.8;
 r_out = r_in + wall;
 floor_t = 1.6;
-board_z0 = 9.1;
+board_z0 = floor_t + bat_t + 1.0;
 board_z1 = board_z0 + board_t;
-lid_z0 = 14.2;
-lid_z1 = 17.4;
+lid_z0 = board_z1 + 3.5;
+lid_z1 = lid_z0 + 3.2;
 chamfer = 0.8;
 
 // --- lid: clamping lip + bayonet ---
@@ -86,8 +89,8 @@ lip_r1 = r_in - clear;
 twist = 20;
 lugs = [0, 90, 270];
 lug_w = 8;            // degrees
-lug_z0 = 11.0;
-lug_z1 = 12.2;
+lug_z0 = board_z1 + 0.3;
+lug_z1 = board_z1 + 1.5;
 lug_r1 = 35.5;
 groove_r1 = lug_r1 + clear;
 groove_z0 = lug_z0 - 0.1;

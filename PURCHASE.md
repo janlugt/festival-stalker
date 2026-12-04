@@ -48,7 +48,7 @@ separately, per tracker:
 | Qty | Part | Notes |
 | --: | --- | --- |
 | 1 | 868 MHz flexible antenna with U.FL/IPEX cable, Molex 211140-0100 (LCSC C3285486) | Plugs into the E22 module. About $2.60; LCSC stock was low (15). |
-| 1 | LiPo, 3.7 V, about 1000 mAh, JST-PH 2-pin, with protection circuit, at most 35 × 52 × 6.5 mm (e.g. 603450) | Check the polarity against the board (pin 1 = +). The case fits nothing bigger. |
+| 1 | LiPo, 3.7 V, about 1500 mAh, JST-PH 2-pin, with protection circuit, at most 35 × 52 × 8 mm (e.g. 803450) | Check the polarity against the board (pin 1 = +). The case fits nothing bigger. |
 | 1 | 3D-printed case: [case/](case/README.md) | Filament: the tracker's colour (PLA or PETG) and translucent PETG/PLA for the ring. |
 
 The first batch is 5 trackers.
