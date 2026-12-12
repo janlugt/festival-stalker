@@ -32,8 +32,10 @@ const uint32_t LOW_BATTERY_PERIOD_MS = 2000;
 const uint32_t LOW_BATTERY_GAP_MS = 120;
 
 // ── Modes ──────────────────────────────────────────────────────────────────
-const float VIEW_ENTER_TILT_DEG = 30.0f;  // held flat: tilt below this
-const float VIEW_LEAVE_TILT_DEG = 45.0f;  // hysteresis
+// Held flat: the ring turns on below VIEW_ENTER and off above VIEW_LEAVE. The
+// gap keeps it from flickering when held near the limit.
+const float VIEW_ENTER_TILT_DEG = 25.0f;
+const float VIEW_LEAVE_TILT_DEG = 30.0f;
 const float MOTION_THRESHOLD_G = 0.02f;   // sample-to-sample change = motion
 const uint32_t VIEW_NEEDS_MOTION_WITHIN_MS = 60UL * 1000;  // flat on a table is not viewing
 const uint32_t STATIONARY_AFTER_MS = 3UL * 60 * 1000;

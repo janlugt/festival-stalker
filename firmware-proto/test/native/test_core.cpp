@@ -462,10 +462,10 @@ static void test_motion() {
 
   // Slight tilt within the hysteresis band keeps it in viewing.
   t += 50;
-  m.update(pitchUp(flat, 40), t);
+  m.update(pitchUp(flat, 28), t);
   CHECK(m.mode() == MODE_VIEWING);
   t += 50;
-  m.update(pitchUp(flat, 50), t);
+  m.update(pitchUp(flat, 35), t);
   CHECK(m.mode() == MODE_CARRIED);
 
   // Flat on a table without motion: drops out of viewing after a minute,

@@ -61,7 +61,7 @@ is looking at it, and position updates only matter while someone is moving.
 
 | Mode | Detected by | LED ring | GPS | Radio |
 |---|---|---|---|---|
-| **Viewing** | Held roughly flat (tilt < ~30°) | On | Continuous, 1 Hz | Send and listen every cycle (fast cycle) |
+| **Viewing** | Held roughly flat (on below 25° tilt, off above 30°) | On | Continuous, 1 Hz | Send and listen every cycle (fast cycle) |
 | **Carried** | Hanging/tilted and moving | Off | Duty-cycled, one fix every ~30–60 s | Send at a slower rate, listen in peer slots |
 | **Stationary** | No motion for a few minutes | Off | Standby/backup (keeps hot-start data) | Send rarely (e.g. every 5 min), listen briefly |
 
