@@ -33,8 +33,9 @@ void loop() {
   if (!ok) return;
   stalker::Vec3 a, m;
   if (imu.read(&a, &m)) {
-    Serial.printf("acc g %6.3f %6.3f %6.3f | mag G %6.3f %6.3f %6.3f | tilt %5.1f | heading %5.1f\n",
-                  a.x, a.y, a.z, m.x, m.y, m.z, stalker::tiltDeg(a), stalker::headingDeg(a, m));
+    // Two calls: the SAMD core's printf truncates at 79 characters.
+    Serial.printf("acc g %6.3f %6.3f %6.3f | mag G %6.3f %6.3f %6.3f", a.x, a.y, a.z, m.x, m.y, m.z);
+    Serial.printf(" | tilt %5.1f | heading %5.1f\n", stalker::tiltDeg(a), stalker::headingDeg(a, m));
   } else {
     Serial.println("read failed");
   }
