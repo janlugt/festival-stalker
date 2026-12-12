@@ -93,7 +93,7 @@ class Link {
   }
 
   // Waits until `end` has arrived and returns everything up to and including it.
-  async readUntil(end, timeoutMs) {
+  async readUntil(end, timeoutMs, step = '') {
     const e = enc.encode(end);
     const deadline = Date.now() + timeoutMs;
     for (;;) {
@@ -105,7 +105,7 @@ class Link {
       }
       const left = deadline - Date.now();
       if (left <= 0 || this.closed) {
-        throw new Error(`no reply from the bootloader (waited for ${JSON.stringify(end)}, got ${JSON.stringify(dec.decode(this.rx))})`);
+        throw new Error(`no reply from the bootloader${step ? ` to "${step}"` : ''} (waited for ${JSON.stringify(end)}, got ${JSON.stringify(dec.decode(this.rx))})`);
       }
       await new Promise((r) => {
         this.wake = r;
@@ -152,7 +152,7 @@ export async function touch1200(port) {
 
 // Writes `image` (a .bin linked at 0x2000) through the bootloader on `port`,
 // verifies it and starts it. `progress(fraction, text)` reports along the way.
-export async function flash(port, image, progress = () => {}) {
+export async function flash(port, image, progress = () => {}, log = () => {}) {
   const problem = checkImage(image);
   if (problem) throw new Error(problem);
   const link = new Link(port);
@@ -162,42 +162,78 @@ export async function flash(port, image, progress = () => {}) {
     await link.write('N#');
     await link.drain(200);
     await link.write('V#');
-    const version = (await link.readUntil('\n\r', 2000)).trim();
+    const version = (await link.readUntil('\n\r', 2000, 'version')).trim();
+    log(`bootloader ${version}`);
     const ext = /\[Arduino:([A-Z]*)\]/.exec(version)?.[1] ?? '';
     if (!['X', 'Y', 'Z'].every((c) => ext.includes(c))) {
       throw new Error(`unsupported bootloader "${version}" (needs the Arduino X/Y/Z extensions)`);
     }
 
     progress(0, 'erasing');
+    const t0 = Date.now();
     await link.write(`X${hex(FLASH_START)}#`);
-    await link.readUntil('X\n\r', 30000);
+    await link.readUntil('X\n\r', 30000, 'erase');
+    log(`erased in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 
     const total = image.length;
+    // Blocks go to the bootloader's RAM in one S transfer each, as bossac
+    // does. If the bootloader stops answering (seen over WebUSB on Android),
+    // resynchronise and send that block, and the rest, in 64-byte pieces.
+    let piece = CHUNK;
+    const writeBlock = async (addr, chunk) => {
+      for (let o = 0; o < chunk.length; o += piece) {
+        const part = chunk.subarray(o, Math.min(chunk.length, o + piece));
+        await sendS(RAM_BUFFER + o, part);
+      }
+      await link.write(`Y${hex(RAM_BUFFER)},0#`);
+      await link.readUntil('Y\n\r', 2000, 'select the RAM buffer');
+      await link.write(`Y${hex(addr)},${hex(chunk.length)}#`);
+      await link.readUntil('Y\n\r', 5000, 'write flash');
+      await link.write(`Z${hex(addr)},${hex(chunk.length)}#`);
+      const reply = await link.readUntil('#\n\r', 2000, 'checksum');
+      const got = parseInt(/Z([0-9A-Fa-f]{1,8})#/.exec(reply)?.[1] ?? 'x', 16);
+      const want = crc16(chunk);
+      if (got !== want) throw new Error(`verify failed at 0x${hex(addr)}: CRC ${got.toString(16)}, expected ${want.toString(16)}`);
+    };
+    // The bootloader mishandles S data that arrives in the same USB packet as
+    // the S command: it shifts the block, and stray bytes then run as
+    // commands. Waiting between the two isn't enough in Chrome, so the
+    // command is padded to exactly one 64-byte packet with "N#" commands in
+    // front (each answered with "\n\r", skipped by readUntil); the data
+    // then always starts a packet of its own.
+    const sendS = async (addr, data) => {
+      const cmd = `S${hex(addr)},${data.length.toString(16).toUpperCase().padStart(5, '0')}#`; // 16 bytes
+      await link.write('N#'.repeat((PAGE - cmd.length) / 2) + cmd);
+      await sleep(5);
+      await link.write(data);
+    };
+    const resync = async () => {
+      // If the bootloader is still waiting for S data, this completes it;
+      // the zero bytes after that are ignored by its command parser.
+      await link.write(new Uint8Array(CHUNK));
+      await sleep(200);
+      await link.write('N#');
+      await link.drain(300);
+    };
+
     for (let off = 0; off < total; off += CHUNK) {
       const len = Math.min(CHUNK, total - off);
       const padded = Math.ceil(len / PAGE) * PAGE;
       const chunk = new Uint8Array(padded).fill(0xff);
       chunk.set(image.subarray(off, off + len));
       const addr = FLASH_START + off;
-
-      await link.write(`S${hex(RAM_BUFFER)},${hex(padded)}#`);
-      // The bootloader loses data if a command and its data arrive in one USB
-      // packet (bossac flushes in between for the same reason).
-      await sleep(10);
-      await link.write(chunk);
-      await link.write(`Y${hex(RAM_BUFFER)},0#`);
-      await link.readUntil('Y\n\r', 2000);
-      await link.write(`Y${hex(addr)},${hex(padded)}#`);
-      await link.readUntil('Y\n\r', 5000);
-      await link.write(`Z${hex(addr)},${hex(padded)}#`);
-      const reply = await link.readUntil('#\n\r', 2000);
-      const got = parseInt(/Z([0-9A-Fa-f]{1,8})#/.exec(reply)?.[1] ?? 'x', 16);
-      const want = crc16(chunk);
-      if (got !== want) {
-        throw new Error(`verify failed at 0x${hex(addr)}: CRC ${got.toString(16)}, expected ${want.toString(16)}`);
+      try {
+        await writeBlock(addr, chunk);
+      } catch (e) {
+        log(`block 0x${hex(addr)} failed (${e.message}); retrying in ${PAGE}-byte pieces`);
+        await resync();
+        piece = PAGE;
+        await writeBlock(addr, chunk);
+        log(`block 0x${hex(addr)} written in ${PAGE}-byte pieces`);
       }
       progress((off + len) / total, `writing ${Math.round((off + len) / 1024)} of ${Math.round(total / 1024)} KB`);
     }
+    log(`wrote and verified ${total} bytes in ${Math.ceil(total / CHUNK)} blocks`);
 
     progress(1, 'restarting');
     // Reset through the Cortex-M AIRCR register; the bootloader then starts

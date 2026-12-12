@@ -564,10 +564,16 @@ async function startUpdate() {
     }
     await new Promise((r) => setTimeout(r, 300));
     const t0 = Date.now();
-    const version = await flash(boot, fw.image, (f, text) => {
-      $('fw-progress').value = f;
-      fwStatus(text);
-    });
+    log(`updating over ${api().name}`, 'sys');
+    const version = await flash(
+      boot,
+      fw.image,
+      (f, text) => {
+        $('fw-progress').value = f;
+        fwStatus(text);
+      },
+      (text) => log(`update: ${text}`, 'sys'),
+    );
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     log(`firmware ${fw.name} written in ${secs} s (bootloader ${version})`, 'sys');
     fwStatus(`Done in ${secs} s: ${fw.name} is running.${reconnect ? ' Reconnecting…' : ''}`, 'done');
