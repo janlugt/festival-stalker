@@ -70,10 +70,20 @@ when the lines stop). The JSON fields:
 | `mode`, `cal` | `viewing` / `carried` / `stationary`; compass calibration running |
 | `tilt`, `hdg` | tilt and true heading in degrees |
 | `gps`, `sats` | GPS awake; satellites in use |
+| `gpsFor`, `search`, `nudges` | seconds in the current GPS state; the next/current window searches long; times a silent GPS was woken again |
+| `follow`, `fast`, `cycles` | a peer is 10–50 m away; fast updates (viewing, viewer boost or follow); sending every N base cycles |
 | `lat`, `lon`, `age` | own fix and its age in s (only with a fix) |
 | `bat` | own battery in mV |
 | `tx`, `txSkip`, `rx`, `rxBad`, `dutyMs` | packets sent, skipped for the duty cycle, received, rejected; airtime used in the last hour |
 | `peers[]` | per peer: `id`; `lat`, `lon`, `age` if its position is known; `heard` (s ago), `rssi`, `flags` if heard directly; `bat`, `batAge` if its battery is known |
+
+With `J` on, every received packet is also printed as
+`{"t":"rx","from":1,"rssi":-60,"snr":9.5,"flags":0,"pos":[[id,lat,lon,age_s],...],"bat":[[id,mV,age_s],...]}`.
+
+**Telemetry:** the page records the status lines, received packets, other
+output and the commands it sent, with the time, in the browser's IndexedDB
+(`telemetry.js`). **Export JSON** downloads it all; **Clear** deletes it. It
+stays in that browser only, and includes positions.
 
 To try the page without a tracker, call `stalkerFeed('<a JSON line>')` in
 the browser console.

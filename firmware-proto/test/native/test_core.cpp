@@ -313,6 +313,35 @@ static void test_peers() {
   bt.expire(now + FORGET_AFTER_MS + 1000);
   CHECK(!bt.peer(0).battery_known && !bt.peer(2).battery_known && bt.peer(1).battery_known);
 
+  // Own fix freshness: the ring needs a recent position of its own.
+  PeerTable fr(0);
+  CHECK(!fr.ownFresh(now));
+  fr.setOwn(ll(52, 5), now);
+  CHECK(fr.ownFresh(now + OWN_FIX_MAX_AGE_MS));
+  CHECK(!fr.ownFresh(now + OWN_FIX_MAX_AGE_MS + 1));
+
+  // Follow range: only fresh peers between FOLLOW_MIN_M and FOLLOW_MAX_M.
+  PeerTable fo(0);
+  Packet fp = makePacket(1, 0);
+  addEntry(&fp, 1, ll(52.0003, 5), 0);  // ~33 m north
+  fo.merge(fp, -60, now);
+  CHECK(!fo.peerInFollowRange(now));    // no own position yet
+  fo.setOwn(ll(52, 5), now);
+  CHECK(fo.peerInFollowRange(now));
+  CHECK(!fo.peerInFollowRange(now + FOLLOW_PEER_MAX_AGE_MS + 1));  // too old
+  Packet close5 = makePacket(1, 0);
+  addEntry(&close5, 1, ll(52.00004, 5), 0);  // ~4 m: close enough already
+  fo.merge(close5, -60, now + 1000);
+  CHECK(!fo.peerInFollowRange(now + 1000));
+  Packet far = makePacket(1, 0);
+  addEntry(&far, 1, ll(52.001, 5), 0);  // ~111 m
+  fo.merge(far, -60, now + 2000);
+  CHECK(!fo.peerInFollowRange(now + 2000));
+  Packet two = makePacket(2, 0);
+  addEntry(&two, 2, ll(52, 5.0007), 0);  // ~48 m east
+  fo.merge(two, -60, now + 2000);
+  CHECK(fo.peerInFollowRange(now + 2000));  // any peer in range counts
+
   // Expiry forgets others, never ourselves.
   t.expire(now + FORGET_AFTER_MS + 10000);
   CHECK(t.knownOthers() == 0);

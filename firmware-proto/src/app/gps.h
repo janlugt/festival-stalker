@@ -18,6 +18,8 @@ class Gps {
   void wake(uint32_t now_ms);
   void standby(uint32_t now_ms);
   bool awake() const { return awake_; }
+  // Times the receiver stayed silent while awake and was woken again.
+  uint32_t nudges() const { return nudges_; }
   uint32_t stateSinceMs() const { return state_since_ms_; }
 
   // Returns true once for every new valid fix.
@@ -41,6 +43,9 @@ class Gps {
 
   TinyGPSPlus parser_;
   bool awake_ = true;
+  uint32_t last_byte_ms_ = 0;
+  uint32_t last_nudge_ms_ = 0;
+  uint32_t nudges_ = 0;
   uint32_t state_since_ms_ = 0;
 
   bool new_fix_ = false;

@@ -7,6 +7,7 @@
 
 import { FEATHER_VID, checkImage, flash, touch1200 } from './flasher.js';
 import { PROFILES, defaultProfile, detectPlatform, webSerial, webUsb } from './ports.js';
+import { Telemetry } from './telemetry.js';
 
 const BAUD = 115200; // never 1200: on the Feather that resets into the bootloader
 const LOW_BATTERY_MV = 3500; // LOW_BATTERY_MV in lib/core/stalker_config.h
@@ -163,7 +164,10 @@ async function close(reason) {
 async function send(text, quiet = false) {
   if (!writer) return;
   await writer.write(text);
-  if (!quiet) log(text, 'sent');
+  if (!quiet) {
+    log(text, 'sent');
+    telemetry.add('sent', lastStatus?.id, text);
+  }
 }
 
 function handleLine(line) {
@@ -173,7 +177,13 @@ function handleLine(line) {
       if (msg.t === 'status') {
         lastJsonMs = Date.now();
         lastStatus = msg;
+        telemetry.add('status', msg.id, msg);
         render();
+        log(line, 'json');
+        return;
+      }
+      if (msg.t === 'rx') {
+        telemetry.add('rx', lastStatus?.id, msg);
         log(line, 'json');
         return;
       }
@@ -181,6 +191,7 @@ function handleLine(line) {
       // Not JSON after all (or cut off): show it as text.
     }
   }
+  telemetry.add('text', lastStatus?.id, line);
   log(line);
 }
 
@@ -197,13 +208,15 @@ function render() {
   const own = s.lat != null ? { lat: s.lat, lon: s.lon } : null;
 
   $('tracker-id').innerHTML = `<span class="swatch" style="background:${rgb(s.id)}"></span>${s.id}`;
-  $('s-mode').textContent = s.cal ? `${s.mode} (calibrating)` : s.mode;
+  const fast = s.fast ? `, fast updates${s.follow ? ' (a peer is 10–50 m away)' : ''}` : '';
+  $('s-mode').textContent = `${s.mode}${s.cal ? ' (calibrating)' : ''}${fast}`;
   $('s-hdg').textContent = `${s.hdg.toFixed(0)}°`;
   $('s-tilt').textContent = `${s.tilt.toFixed(0)}°`;
   $('s-bat').innerHTML = batteryHtml(s.bat);
-  $('s-gps').textContent = `${s.gps ? 'on' : 'standby'}, ${s.sats} satellites`;
+  const gpsFor = s.gpsFor != null ? ` for ${fmtAge(s.gpsFor)}` : '';
+  $('s-gps').textContent = `${s.gps ? 'on' : 'standby'}${gpsFor}${s.search ? ', long search' : ''}, ${s.sats} satellites`;
   $('s-fix').textContent = own
-    ? `${showCoords ? `${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}, ` : ''}${fmtAge(s.age)} old`
+    ? `${showCoords ? `${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}, ` : ''}${fmtAge(s.age)} old${s.age > 30 ? ' (too old: ring shows no fix)' : ''}`
     : 'no fix';
   $('s-radio').textContent =
     `sent ${s.tx}${s.txSkip ? ` (${s.txSkip} skipped)` : ''}, received ${s.rx}${s.rxBad ? ` (${s.rxBad} rejected)` : ''}`;
@@ -648,6 +661,47 @@ for (const id of ['show-coords', 'heading-up', 'follow']) $(id).addEventListener
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
 setView(view);
 applyProfile();
+
+// ── Telemetry ────────────────────────────────────────────────────────────────
+const telemetry = new Telemetry();
+
+async function showTelemetryStats() {
+  try {
+    const s = await telemetry.stats();
+    const when = (t) => new Date(t).toLocaleString();
+    $('tm-stats').textContent = s.count
+      ? `${s.count.toLocaleString()} records, ${when(s.first)} to ${when(s.last)}`
+      : 'nothing recorded yet';
+  } catch (e) {
+    $('tm-stats').textContent = `storage unavailable: ${e.message}`;
+  }
+}
+
+$('tm-record').checked = telemetry.enabled;
+$('tm-record').addEventListener('change', () => telemetry.setEnabled($('tm-record').checked));
+$('tm-export').addEventListener('click', async () => {
+  const records = await telemetry.all();
+  const out = {
+    exported: new Date().toISOString(),
+    format: 'festival-stalker telemetry v1: kind is status | rx | text | sent; data is the tracker JSON line or text',
+    records: records.map((r) => ({ time: new Date(r.t).toISOString(), kind: r.kind, tracker: r.tracker, data: r.data })),
+  };
+  const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `festival-stalker-telemetry-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('tm-clear').addEventListener('click', async () => {
+  if (!confirm('Delete all recorded telemetry from this browser? This cannot be undone.')) return;
+  await telemetry.clear();
+  showTelemetryStats();
+});
+telemetry.open().then(showTelemetryStats, (e) => {
+  $('tm-stats').textContent = `storage unavailable: ${e.message}`;
+});
+setInterval(showTelemetryStats, 5000);
 
 setState('not connected', 'off');
 

@@ -104,6 +104,23 @@
     </p>
   </section>
 
+  <section class="card wide" id="telemetry-card">
+    <h2>Telemetry
+      <span class="log-tools">
+        <label class="check inline"><input type="checkbox" id="tm-record" checked> record</label>
+        <button id="tm-export">Export JSON</button>
+        <button id="tm-clear">Clear</button>
+      </span>
+    </h2>
+    <p id="tm-stats" class="hint left">–</p>
+    <p class="hint left">
+      Records the connected tracker's status every second, every packet it
+      receives, everything else it prints, and the commands sent from this
+      page, with the time. Stored in this browser only (it includes
+      positions); export it to analyse a test afterwards.
+    </p>
+  </section>
+
   <section class="card wide">
     <h2>Log
       <span class="log-tools">

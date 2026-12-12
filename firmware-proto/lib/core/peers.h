@@ -33,6 +33,10 @@ class PeerTable {
   // Records our own GPS position, measured at local time `fix_ms`.
   void setOwn(LatLon pos, uint32_t fix_ms);
   bool ownKnown() const { return peers_[self_].known; }
+  // Our own fix is known and younger than OWN_FIX_MAX_AGE_MS.
+  bool ownFresh(uint32_t now_ms) const {
+    return ownKnown() && now_ms - peers_[self_].fix_ms <= OWN_FIX_MAX_AGE_MS;
+  }
   // Records our own battery voltage, measured at local time `now_ms`.
   void setOwnBattery(uint16_t mv, uint32_t now_ms);
 
@@ -60,6 +64,11 @@ class PeerTable {
   // True if a tracker that is being looked at has sent a packet within
   // VIEWER_BOOST_MS.
   bool viewerActive(uint32_t now_ms) const;
+
+  // True if another tracker, with a position younger than
+  // FOLLOW_PEER_MAX_AGE_MS, is between FOLLOW_MIN_M and FOLLOW_MAX_M from our
+  // own (known) position.
+  bool peerInFollowRange(uint32_t now_ms) const;
 
  private:
   uint8_t self_;

@@ -75,7 +75,8 @@ mounted in its final position.
 
 What the ring shows (only in viewing mode, i.e. held flat and moving):
 
-- A white spinner: no GPS fix yet.
+- A white spinner: no GPS fix, or our own fix is over 30 s old (peer
+  directions would be wrong).
 - Your own color blinking straight ahead: you have a fix but no peers yet.
 - Peers in their colors, in their direction: brighter means closer,
   blinking means within 50 m, dim means their position is over 5 minutes
@@ -96,7 +97,14 @@ with `d`) shows each peer's voltage and its age, with `LOW` below 3.5 V.
 - **Modes:** these come from the accelerometer, with thresholds in
   `stalker_config.h`. The GPS stays on until its first fix, and stays on in
   viewing mode. Otherwise it is woken every 60 s (carried) or 15 min
-  (stationary) for one fix, then put back in standby.
+  (stationary) for one fix, then put back in standby. A window gives up
+  after 45 s; if it found nothing, the next one searches for up to 5 min
+  (after a while indoors the receiver needs fresh orbit data). If the GPS
+  stays silent while awake, it is sent another wake-up byte.
+- **Follow mode:** while another tracker is 10–50 m away (and for a minute
+  after), the GPS stays on and the tracker sends every cycle, whatever the
+  mode. The same applies for 2 minutes after hearing a tracker that is
+  being viewed.
 - **Transmit timing:** with GPS time, tracker `i` sends 150 ms into slot
   `i` of each 10 s cycle. Viewing sends every cycle, carried every 6th,
   stationary every 30th. Everyone sends every cycle for 2 minutes after

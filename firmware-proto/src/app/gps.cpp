@@ -8,6 +8,9 @@
 namespace {
 const float MAX_HDOP = 5.0f;
 const uint32_t TIME_SYNC_VALID_MS = 30UL * 60 * 1000;
+// Awake, it sends NMEA every second. Silence this long means the wake-up
+// byte got lost: send another.
+const uint32_t SILENT_NUDGE_MS = 3000;
 }  // namespace
 
 void Gps::begin() {
@@ -19,7 +22,14 @@ void Gps::begin() {
 }
 
 void Gps::poll(uint32_t now_ms) {
+  if (awake_ && now_ms - last_byte_ms_ > SILENT_NUDGE_MS && now_ms - state_since_ms_ > SILENT_NUDGE_MS &&
+      now_ms - last_nudge_ms_ > SILENT_NUDGE_MS) {
+    Serial1.write('\n');
+    last_nudge_ms_ = now_ms;
+    nudges_++;
+  }
   while (Serial1.available()) {
+    last_byte_ms_ = now_ms;
     if (!parser_.encode(Serial1.read())) continue;
 
     // A sentence (RMC or GGA) just completed.

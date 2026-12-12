@@ -37,7 +37,11 @@ const uint32_t CALIBRATION_MS = 30000;
 const float HEADING_ALPHA = 0.25f;
 const uint32_t GPS_CARRIED_INTERVAL_MS = 60UL * 1000;
 const uint32_t GPS_STATIONARY_INTERVAL_MS = 15UL * 60 * 1000;
-const uint32_t GPS_MAX_AWAKE_MS = 45UL * 1000;  // give up on a fix after this
+const uint32_t GPS_MAX_AWAKE_MS = 45UL * 1000;  // give up on a fix after this...
+// ...unless the previous window found nothing: then search this long. After
+// a while indoors the receiver needs fresh orbit data, which takes more
+// than 45 s of continuous signal; short windows would never get there.
+const uint32_t GPS_SEARCH_MS = 5UL * 60 * 1000;
 
 // ── Calibration storage (cleared by every firmware upload) ───────────────
 struct StoredCalibration {
@@ -70,6 +74,10 @@ uint32_t calibration_start_ms = 0;
 bool ring_lit = false;
 float battery_v = 0;
 
+bool gps_search = false;    // the last GPS window ended without a fix
+bool follow_seen = false;   // a peer was in follow range...
+uint32_t follow_ms = 0;     // ...at this time
+
 uint32_t last_imu_ms = 0, last_frame_ms = 0, last_status_ms = 0;
 uint32_t next_tx_ms = 0;
 uint32_t tx_count = 0, rx_count = 0, rx_rejected = 0, tx_skipped = 0;
@@ -100,8 +108,16 @@ void readBattery() {
 
 float trueHeading() { return normalizeDeg(heading_filter.value() + MAG_DECLINATION_DEG); }
 
+bool followActive(uint32_t now) { return follow_seen && now - follow_ms < FOLLOW_HOLD_MS; }
+
+// Send every cycle and keep the GPS on: someone is looking at a ring (us or
+// a peer), or a peer is close enough that positions go stale fast.
+bool fastUpdates(uint32_t now) {
+  return mode == MODE_VIEWING || peers.viewerActive(now) || followActive(now);
+}
+
 uint8_t cyclesNow(uint32_t now) {
-  if (mode == MODE_VIEWING || peers.viewerActive(now)) return CYCLES_VIEWING;
+  if (fastUpdates(now)) return CYCLES_VIEWING;
   return mode == MODE_CARRIED ? CYCLES_CARRIED : CYCLES_STATIONARY;
 }
 
@@ -140,6 +156,8 @@ void transmit(uint32_t now) {
   }
 }
 
+void printRxJson(const Packet& p, int16_t rssi, float snr);
+
 void handleRadio(uint32_t now) {
   uint8_t buf[MAX_PACKET_LEN];
   uint8_t len;
@@ -153,6 +171,7 @@ void handleRadio(uint32_t now) {
     }
     uint8_t updated = peers.merge(packet, rssi, now);
     rx_count++;
+    if (json) printRxJson(packet, rssi, snr);
     if (debug) {
       Serial.printf("rx from %u: %u pos (%u new), %u bat, flags 0x%02X, rssi %d snr %.1f\n",
                     packet.sender, packet.count, updated, packet.battery_count, packet.flags, rssi, snr);
@@ -184,14 +203,20 @@ void updateImu(uint32_t now) {
 }
 
 void updateGpsPower(uint32_t now) {
-  // Stay on until the first fix (cold start), and while someone is looking.
-  if (!gps.everFixed() || mode == MODE_VIEWING) {
+  // Stay on until the first fix (cold start), and while updates are fast.
+  if (!gps.everFixed() || fastUpdates(now)) {
     gps.wake(now);
+    if (gps.hasFixSince(now - 2000)) gps_search = false;
     return;
   }
   if (gps.awake()) {
     bool got_fix = gps.hasFixSince(gps.stateSinceMs());
-    if (got_fix || now - gps.stateSinceMs() > GPS_MAX_AWAKE_MS) gps.standby(now);
+    uint32_t limit = gps_search ? GPS_SEARCH_MS : GPS_MAX_AWAKE_MS;
+    if (got_fix || now - gps.stateSinceMs() > limit) {
+      gps_search = !got_fix;
+      if (debug && !got_fix) Serial.println("gps: no fix in this window, searching longer next time");
+      gps.standby(now);
+    }
   } else {
     uint32_t interval = mode == MODE_CARRIED ? GPS_CARRIED_INTERVAL_MS : GPS_STATIONARY_INTERVAL_MS;
     if (now - gps.stateSinceMs() >= interval) gps.wake(now);
@@ -219,7 +244,8 @@ void render(uint32_t now) {
     }
     return;
   }
-  if (!peers.ownKnown()) {
+  if (!peers.ownFresh(now)) {
+    // No fix, or too old to point the right way.
     renderNoFix(now, DISPLAY_CONFIG, frame);
   } else {
     renderPeers(peers, trueHeading(), now, DISPLAY_CONFIG, frame);
@@ -280,6 +306,11 @@ void printJson(uint32_t now) {
                 trueHeading());
   Serial.printf(",\"cal\":%s,\"gps\":%s,\"sats\":%lu", calibrating ? "true" : "false",
                 gps.awake() ? "true" : "false", (unsigned long)gps.satellites());
+  Serial.printf(",\"gpsFor\":%lu,\"search\":%s,\"nudges\":%lu",
+                (unsigned long)((now - gps.stateSinceMs()) / 1000), gps_search ? "true" : "false",
+                (unsigned long)gps.nudges());
+  Serial.printf(",\"follow\":%s,\"fast\":%s,\"cycles\":%u", followActive(now) ? "true" : "false",
+                fastUpdates(now) ? "true" : "false", tx_cycles);
   if (self.known) {
     Serial.printf(",\"lat\":%.7f,\"lon\":%.7f", self.pos.lat_e7 * 1e-7, self.pos.lon_e7 * 1e-7);
     Serial.printf(",\"age\":%lu", (unsigned long)(peers.ageMs(TRACKER_ID, now) / 1000));
@@ -309,6 +340,25 @@ void printJson(uint32_t now) {
                     (unsigned long)(peers.batteryAgeMs(id, now) / 1000));
     }
     Serial.print("}");
+  }
+  Serial.println("]}");
+}
+
+// A received packet as one JSON line, for the web page's telemetry:
+// {"t":"rx","from":1,"rssi":-60,"snr":9.5,"flags":0,
+//  "pos":[[id,lat,lon,age_s],...],"bat":[[id,mV,age_s],...]}
+void printRxJson(const Packet& p, int16_t rssi, float snr) {
+  Serial.printf("{\"t\":\"rx\",\"from\":%u,\"rssi\":%d,\"snr\":%.1f,\"flags\":%u,\"pos\":[", p.sender,
+                rssi, snr, p.flags);
+  for (uint8_t i = 0; i < p.count; i++) {
+    const Entry& e = p.entries[i];
+    Serial.printf("%s[%u,%.7f,%.7f,%u]", i ? "," : "", e.id, e.pos.lat_e7 * 1e-7, e.pos.lon_e7 * 1e-7,
+                  e.age_s);
+  }
+  Serial.print("],\"bat\":[");
+  for (uint8_t i = 0; i < p.battery_count; i++) {
+    const BatteryEntry& b = p.batteries[i];
+    Serial.printf("%s[%u,%u,%u]", i ? "," : "", b.id, b.mv, b.age_s);
   }
   Serial.println("]}");
 }
@@ -417,6 +467,11 @@ void loop() {
   if (now - last_status_ms >= STATUS_PERIOD_MS) {
     last_status_ms = now;
     peers.expire(now);
+    if (peers.peerInFollowRange(now)) {
+      if (debug && !followActive(now)) Serial.println("follow: a peer is 10-50 m away, fast updates");
+      follow_seen = true;
+      follow_ms = now;
+    }
     readBattery();
     digitalWrite(board::LED_PIN, (now / 1000) % 2 == 0 && !peers.ownKnown());  // blink until first fix
     if (debug) printStatus(now);

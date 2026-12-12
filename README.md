@@ -65,6 +65,17 @@ is looking at it, and position updates only matter while someone is moving.
 | **Carried** | Hanging/tilted and moving | Off | Duty-cycled, one fix every ~30–60 s | Send at a slower rate, listen in peer slots |
 | **Stationary** | No motion for a few minutes | Off | Standby/backup (keeps hot-start data) | Send rarely (e.g. every 5 min), listen briefly |
 
+**Follow mode.** When another tracker is between 10 and 50 m away, a
+minute-old position is already wrong by a large angle, so both the GPS and
+the radio go fast (GPS continuous, send every cycle) whatever the mode,
+until a minute after no peer is in that range. Closer than 10 m the LED
+blinks anyway; beyond 50 m the normal rates are fine. The same fast rates
+apply while a peer is being viewed.
+
+**GPS search.** After a while indoors the receiver needs fresh orbit data,
+which takes longer than a short wake-up window. If a window ends without a
+fix, the next one searches for up to 5 minutes.
+
 Switching modes:
 
 - Picking the tracker up switches immediately to **Viewing**. The GPS kept
@@ -254,7 +265,9 @@ than ~30 min.
   LED flicks off twice every 2 s, so others know it may disappear soon.
 - When a peer goes stale (no update in a few minutes), its LED fades.
   Eventually it is hidden.
-- At startup, or while the tracker has no GPS fix, show a status animation.
+- At startup, while the tracker has no GPS fix, or when its own fix is
+  older than 30 s, show a status animation instead of peers: directions
+  from an old own position are unreliable.
 - Keep overall brightness low. All LEDs at full white draw about 1 A (16
   NeoPixels on the prototype, or 29 smaller LEDs at about 36 mA each on the
   single board).

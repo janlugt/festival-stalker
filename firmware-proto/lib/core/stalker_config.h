@@ -19,6 +19,9 @@ const float DIMMEST_M = 1000.0f;         // dimmest at or beyond this
 const float DIMMEST_LEVEL = 0.08f;       // relative brightness at DIMMEST_M
 const float STALE_LEVEL = 0.3f;          // brightness factor for stale peers
 const uint32_t STALE_AFTER_MS = 5UL * 60 * 1000;
+// Our own fix older than this: directions to peers are unreliable, so the
+// ring shows the no-fix spinner instead.
+const uint32_t OWN_FIX_MAX_AGE_MS = 30UL * 1000;
 const uint32_t FORGET_AFTER_MS = 30UL * 60 * 1000;
 const uint32_t BLINK_HALF_PERIOD_MS = 250;
 const uint32_t SHARED_LED_SWITCH_MS = 600;  // alternate peers sharing an LED
@@ -45,6 +48,16 @@ const uint8_t CYCLES_VIEWING = 1;     // every 10 s
 const uint8_t CYCLES_CARRIED = 6;     // every 60 s
 const uint8_t CYCLES_STATIONARY = 30; // every 5 min
 const uint32_t VIEWER_BOOST_MS = 2UL * 60 * 1000;  // send fast while a peer is viewing
+// Follow mode: with another tracker between FOLLOW_MIN_M and FOLLOW_MAX_M,
+// positions go stale fast relative to the distance, so the GPS stays on and
+// the tracker sends every base cycle. Closer than FOLLOW_MIN_M the ring
+// blinks anyway; farther than FOLLOW_MAX_M the normal rate is good enough.
+// It lasts FOLLOW_HOLD_MS after the last time the condition held, and only
+// counts peer positions younger than FOLLOW_PEER_MAX_AGE_MS.
+const float FOLLOW_MIN_M = 10.0f;
+const float FOLLOW_MAX_M = 50.0f;
+const uint32_t FOLLOW_PEER_MAX_AGE_MS = 2UL * 60 * 1000;
+const uint32_t FOLLOW_HOLD_MS = 60UL * 1000;
 const float DUTY_CYCLE_LIMIT = 0.10f;  // 869.40–869.65 MHz sub-band
 
 }  // namespace stalker

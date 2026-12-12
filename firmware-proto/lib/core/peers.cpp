@@ -111,6 +111,18 @@ uint8_t PeerTable::knownOthers() const {
   return n;
 }
 
+bool PeerTable::peerInFollowRange(uint32_t now_ms) const {
+  const Peer& self = peers_[self_];
+  if (!self.known) return false;
+  for (uint8_t id = 0; id < MAX_TRACKERS; id++) {
+    const Peer& p = peers_[id];
+    if (id == self_ || !p.known || now_ms - p.fix_ms > FOLLOW_PEER_MAX_AGE_MS) continue;
+    float d = vectorTo(self.pos, p.pos).distance_m;
+    if (d >= FOLLOW_MIN_M && d <= FOLLOW_MAX_M) return true;
+  }
+  return false;
+}
+
 bool PeerTable::viewerActive(uint32_t now_ms) const {
   return viewer_seen_ && now_ms - viewer_seen_ms_ < VIEWER_BOOST_MS;
 }
