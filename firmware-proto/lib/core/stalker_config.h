@@ -21,7 +21,7 @@ const float STALE_LEVEL = 0.3f;          // brightness factor for stale peers
 const uint32_t STALE_AFTER_MS = 5UL * 60 * 1000;
 // Our own fix older than this: directions to peers are unreliable, so the
 // ring shows the no-fix spinner instead.
-const uint32_t OWN_FIX_MAX_AGE_MS = 30UL * 1000;
+const uint32_t OWN_FIX_MAX_AGE_MS = 2UL * 60 * 1000;
 const uint32_t FORGET_AFTER_MS = 30UL * 60 * 1000;
 const uint32_t BLINK_HALF_PERIOD_MS = 250;
 const uint32_t SHARED_LED_SWITCH_MS = 600;  // alternate peers sharing an LED

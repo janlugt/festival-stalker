@@ -266,7 +266,7 @@ than ~30 min.
 - When a peer goes stale (no update in a few minutes), its LED fades.
   Eventually it is hidden.
 - At startup, while the tracker has no GPS fix, or when its own fix is
-  older than 30 s, show a status animation instead of peers: directions
+  older than 2 minutes, show a status animation instead of peers: directions
   from an old own position are unreliable.
 - Keep overall brightness low. All LEDs at full white draw about 1 A (16
   NeoPixels on the prototype, or 29 smaller LEDs at about 36 mA each on the

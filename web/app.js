@@ -216,7 +216,7 @@ function render() {
   const gpsFor = s.gpsFor != null ? ` for ${fmtAge(s.gpsFor)}` : '';
   $('s-gps').textContent = `${s.gps ? 'on' : 'standby'}${gpsFor}${s.search ? ', long search' : ''}, ${s.sats} satellites`;
   $('s-fix').textContent = own
-    ? `${showCoords ? `${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}, ` : ''}${fmtAge(s.age)} old${s.age > 30 ? ' (too old: ring shows no fix)' : ''}`
+    ? `${showCoords ? `${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}, ` : ''}${fmtAge(s.age)} old${s.age > 120 ? ' (too old: ring shows no fix)' : ''}`
     : 'no fix';
   $('s-radio').textContent =
     `sent ${s.tx}${s.txSkip ? ` (${s.txSkip} skipped)` : ''}, received ${s.rx}${s.rxBad ? ` (${s.rxBad} rejected)` : ''}`;

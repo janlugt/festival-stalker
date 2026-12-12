@@ -75,7 +75,7 @@ mounted in its final position.
 
 What the ring shows (only in viewing mode, i.e. held flat and moving):
 
-- A white spinner: no GPS fix, or our own fix is over 30 s old (peer
+- A white spinner: no GPS fix, or our own fix is over 2 minutes old (peer
   directions would be wrong).
 - Your own color blinking straight ahead: you have a fix but no peers yet.
 - Peers in their colors, in their direction: brighter means closer,
