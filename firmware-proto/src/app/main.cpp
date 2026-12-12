@@ -25,10 +25,26 @@ using namespace stalker;
 namespace {
 
 // ── Settings ───────────────────────────────────────────────────────────────
-// Ring orientation, found with the bringup-ring sketch: the physical index of
-// the LED that points along the LSM303's +X axis, and whether indices
-// increase clockwise when looking at the LEDs.
-const DisplayConfig DISPLAY_CONFIG = {0, true, 60};
+// Ring orientation per tracker, found with the bringup-ring sketch: the
+// physical index of the LED that points along the LSM303's +X axis, and
+// whether indices increase clockwise when looking at the LEDs. Each prototype
+// is glued together by hand, so each has its own.
+const DisplayConfig DISPLAY_CONFIGS[] = {
+    {4, false, 60},  // tracker 0: glued the same way as tracker 1
+    {4, false, 60},  // tracker 1: measured 2026-12-12
+};
+static_assert(TRACKER_ID < sizeof(DISPLAY_CONFIGS) / sizeof(DISPLAY_CONFIGS[0]),
+              "add a DISPLAY_CONFIGS entry for this TRACKER_ID");
+const DisplayConfig DISPLAY_CONFIG = DISPLAY_CONFIGS[TRACKER_ID];
+// Compass calibration per tracker, used when flash holds none. A calibration
+// with 'c' is saved in flash, but every USB upload erases the whole flash, so
+// copy the "Calibration saved" values here to keep them across uploads.
+const MagCalibration BUILTIN_CALS[] = {
+    {{0, 0, 0}, {1, 1, 1}},                                     // tracker 0: not calibrated yet
+    {{0.117f, -0.248f, -0.328f}, {0.984f, 1.137f, 0.906f}},  // tracker 1: 2026-12-12
+};
+static_assert(TRACKER_ID < sizeof(BUILTIN_CALS) / sizeof(BUILTIN_CALS[0]),
+              "add a BUILTIN_CALS entry for this TRACKER_ID");
 // Magnetic declination (east positive). About +2.5° in the Netherlands in
 // 2026; look it up for other places.
 const float MAG_DECLINATION_DEG = 2.5f;
@@ -83,7 +99,8 @@ void loadCalibration() {
     mag_cal = s.cal;
     Serial.println("Compass calibration loaded from flash");
   } else {
-    Serial.println("No compass calibration: send 'c' and rotate the tracker in all directions");
+    mag_cal = BUILTIN_CALS[TRACKER_ID];
+    Serial.println("Compass calibration: built-in (send 'c' and rotate the tracker to redo it)");
   }
 }
 
