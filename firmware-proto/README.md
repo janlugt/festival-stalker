@@ -80,6 +80,16 @@ What the ring shows (only in viewing mode, i.e. held flat and moving):
 - Peers in their colors, in their direction: brighter means closer,
   blinking means within 50 m, dim means their position is over 5 minutes
   old. Peers that land on the same LED take turns.
+- A peer's LED that flicks off twice every 2 s: its battery is below 3.5 V.
+
+Debug console: [`web/`](../web/README.md) is a Web Serial page that shows the
+status, peers, battery levels and log in a browser, with buttons for the
+commands. It turns on a JSON status line with `J`.
+
+Battery levels: every packet carries the sender's battery voltage and the
+latest it has heard for the others, each with its age, so the levels spread
+through the group like positions. The status line (`s`, or every second
+with `d`) shows each peer's voltage and its age, with `LOW` below 3.5 V.
 
 ## Behavior and known limitations
 
@@ -97,7 +107,7 @@ What the ring shows (only in viewing mode, i.e. held flat and moving):
 - **Not done yet (power phase):**
   - The radio listens continuously instead of only in peer slots.
   - The MCU never sleeps.
-  - Sending blocks the loop for ~370 ms.
+  - Sending blocks the loop for ~470 ms (81 bytes at SF9).
   - The ring draws idle current even when dark.
   - The GPS standby current is still unmeasured.
 - **Not verified on hardware yet:**

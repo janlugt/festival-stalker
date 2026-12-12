@@ -31,6 +31,5 @@ const uint8_t LORA_SYNC_WORD = 0x12;  // "private"; Meshtastic (0x2B) shares 869
 const int LORA_TX_POWER_DBM = 17;     // RFM95 PA_BOOST: 2..20
 
 const uint32_t GPS_BAUD = 9600;
-const float LOW_BATTERY_V = 3.5f;
 
 }  // namespace board

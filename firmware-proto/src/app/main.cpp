@@ -62,6 +62,7 @@ DutyCycleBudget duty(DUTY_CYCLE_LIMIT);
 bool imu_ok = false;
 bool radio_ok = false;
 bool debug = true;
+bool json = false;  // one JSON status line per second, for the web page
 Mode mode = MODE_CARRIED;
 uint8_t tx_cycles = 0;
 bool calibrating = false;
@@ -91,7 +92,10 @@ void saveCalibration() {
 }
 
 void readBattery() {
-  battery_v = analogRead(board::VBAT_PIN) * 2.0f * 3.3f / 1024.0f;
+  float v = analogRead(board::VBAT_PIN) * 2.0f * 3.3f / 1024.0f;
+  // The reading jumps by ~0.1 V with the radio and LED load: smooth it.
+  battery_v = battery_v < 1.0f ? v : 0.8f * battery_v + 0.2f * v;
+  if (battery_v > 1.0f) peers.setOwnBattery((uint16_t)(battery_v * 1000.0f + 0.5f), millis());
 }
 
 float trueHeading() { return normalizeDeg(heading_filter.value() + MAG_DECLINATION_DEG); }
@@ -114,7 +118,7 @@ void scheduleTx(uint32_t now) {
 void transmit(uint32_t now) {
   uint8_t flags = 0;
   if (mode == MODE_VIEWING) flags |= FLAG_VIEWING;
-  if (battery_v > 1.0f && battery_v < board::LOW_BATTERY_V) flags |= FLAG_LOW_BATTERY;
+  if (battery_v > 1.0f && battery_v * 1000.0f < LOW_BATTERY_MV) flags |= FLAG_LOW_BATTERY;
   Packet packet;
   peers.fillPacket(&packet, flags, now);
   uint8_t buf[MAX_PACKET_LEN];
@@ -131,8 +135,8 @@ void transmit(uint32_t now) {
   if (radio.send(buf, len)) {
     duty.record(airtime, now);
     tx_count++;
-    if (debug) Serial.printf("tx %u bytes, %u entries, %lu ms airtime\n", len, packet.count,
-                             (unsigned long)airtime);
+    if (debug) Serial.printf("tx %u bytes, %u pos, %u bat, %lu ms airtime\n", len, packet.count,
+                             packet.battery_count, (unsigned long)airtime);
   }
 }
 
@@ -150,8 +154,8 @@ void handleRadio(uint32_t now) {
     uint8_t updated = peers.merge(packet, rssi, now);
     rx_count++;
     if (debug) {
-      Serial.printf("rx from %u: %u entries, %u new, flags 0x%02X, rssi %d snr %.1f\n",
-                    packet.sender, packet.count, updated, packet.flags, rssi, snr);
+      Serial.printf("rx from %u: %u pos (%u new), %u bat, flags 0x%02X, rssi %d snr %.1f\n",
+                    packet.sender, packet.count, updated, packet.battery_count, packet.flags, rssi, snr);
     }
   }
 }
@@ -246,7 +250,7 @@ void printStatus(uint32_t now) {
   for (uint8_t id = 0; id < MAX_TRACKERS; id++) {
     if (id == TRACKER_ID) continue;
     const Peer& p = peers.peer(id);
-    if (!p.known && !p.heard) continue;
+    if (!p.known && !p.heard && !p.battery_known) continue;
     Serial.printf("    peer %u:", id);
     if (p.known && self.known) {
       Vector v = vectorTo(self.pos, p.pos);
@@ -259,8 +263,54 @@ void printStatus(uint32_t now) {
       Serial.printf(" | heard %lus ago, rssi %d, flags 0x%02X", (unsigned long)((now - p.heard_ms) / 1000),
                     p.rssi, p.flags);
     }
+    if (p.battery_known) {
+      Serial.printf(" | bat %.2fV%s age %lus", p.battery_mv / 1000.0f, peers.batteryLow(id) ? " LOW" : "",
+                    (unsigned long)(peers.batteryAgeMs(id, now) / 1000));
+    }
     Serial.println();
   }
+}
+
+// One status line as JSON, for the Web Serial page (web/). Printed in small
+// pieces: the SAMD core's printf truncates at 79 characters.
+void printJson(uint32_t now) {
+  const Peer& self = peers.peer(TRACKER_ID);
+  Serial.printf("{\"t\":\"status\",\"id\":%d,\"up\":%lu", TRACKER_ID, (unsigned long)(now / 1000));
+  Serial.printf(",\"mode\":\"%s\",\"tilt\":%.0f,\"hdg\":%.1f", modeName(mode), motion.tilt(),
+                trueHeading());
+  Serial.printf(",\"cal\":%s,\"gps\":%s,\"sats\":%lu", calibrating ? "true" : "false",
+                gps.awake() ? "true" : "false", (unsigned long)gps.satellites());
+  if (self.known) {
+    Serial.printf(",\"lat\":%.7f,\"lon\":%.7f", self.pos.lat_e7 * 1e-7, self.pos.lon_e7 * 1e-7);
+    Serial.printf(",\"age\":%lu", (unsigned long)(peers.ageMs(TRACKER_ID, now) / 1000));
+  }
+  Serial.printf(",\"bat\":%u,\"tx\":%lu,\"txSkip\":%lu", (unsigned)(battery_v * 1000.0f + 0.5f),
+                (unsigned long)tx_count, (unsigned long)tx_skipped);
+  Serial.printf(",\"rx\":%lu,\"rxBad\":%lu,\"dutyMs\":%lu", (unsigned long)rx_count,
+                (unsigned long)rx_rejected, (unsigned long)duty.usedMs(now));
+  Serial.print(",\"peers\":[");
+  bool first = true;
+  for (uint8_t id = 0; id < MAX_TRACKERS; id++) {
+    if (id == TRACKER_ID) continue;
+    const Peer& p = peers.peer(id);
+    if (!p.known && !p.heard && !p.battery_known) continue;
+    Serial.printf("%s{\"id\":%u", first ? "" : ",", id);
+    first = false;
+    if (p.known) {
+      Serial.printf(",\"lat\":%.7f,\"lon\":%.7f", p.pos.lat_e7 * 1e-7, p.pos.lon_e7 * 1e-7);
+      Serial.printf(",\"age\":%lu", (unsigned long)(peers.ageMs(id, now) / 1000));
+    }
+    if (p.heard) {
+      Serial.printf(",\"heard\":%lu,\"rssi\":%d,\"flags\":%u",
+                    (unsigned long)((now - p.heard_ms) / 1000), p.rssi, p.flags);
+    }
+    if (p.battery_known) {
+      Serial.printf(",\"bat\":%u,\"batAge\":%lu", p.battery_mv,
+                    (unsigned long)(peers.batteryAgeMs(id, now) / 1000));
+    }
+    Serial.print("}");
+  }
+  Serial.println("]}");
 }
 
 void handleSerial(uint32_t now) {
@@ -284,9 +334,16 @@ void handleSerial(uint32_t now) {
       case 's':
         printStatus(now);
         break;
+      case 'J':
+        json = true;
+        break;
+      case 'j':
+        json = false;
+        break;
       case '?':
       case 'h':
-        Serial.println("Commands: c=calibrate compass  x=clear calibration  d=toggle debug  s=status");
+        Serial.println("Commands: c=calibrate compass  x=clear calibration  d=toggle debug");
+        Serial.println("          s=status  J/j=JSON status lines on/off");
         break;
       default:
         break;
@@ -363,5 +420,6 @@ void loop() {
     readBattery();
     digitalWrite(board::LED_PIN, (now / 1000) % 2 == 0 && !peers.ownKnown());  // blink until first fix
     if (debug) printStatus(now);
+    if (json) printJson(now);
   }
 }

@@ -16,6 +16,14 @@ Status: planned. Nothing is built yet. The board needs no changes for it
 | **Firmware update** | Pick a firmware file (or the latest release hosted with the page) and write it to the tracker. |
 | **Map** | The tracker's own position and every peer it knows, in each peer's colour, with the age of each position and whether it was heard directly or relayed. |
 
+A first step exists: [web/](../web/README.md) is a Web Serial debug console
+for the prototype, over the tracker's text and JSON serial output. It also
+updates the Feather's firmware (SAM-BA through its bootloader, over Web
+Serial too). Chrome on
+Android gets Web Serial for USB from Android 17 (announced in Chromium's
+intent to ship, not yet tried here). If that works on the phones we care
+about, the phone page could use a USB serial port instead of WebUSB.
+
 Android only, in Chrome. iOS has no WebUSB or Web Serial, and its apps can't
 talk to a custom USB device, so an iPhone version would need different
 hardware (Bluetooth) and a native app.

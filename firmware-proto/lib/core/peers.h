@@ -19,6 +19,9 @@ struct Peer {
   uint32_t heard_ms; // local time of the last packet it sent us
   int16_t rssi;      // of that packet
   uint8_t flags;     // of that packet
+  bool battery_known;
+  uint16_t battery_mv;
+  uint32_t battery_ms;  // local time at which `battery_mv` was measured
 };
 
 class PeerTable {
@@ -30,21 +33,28 @@ class PeerTable {
   // Records our own GPS position, measured at local time `fix_ms`.
   void setOwn(LatLon pos, uint32_t fix_ms);
   bool ownKnown() const { return peers_[self_].known; }
+  // Records our own battery voltage, measured at local time `now_ms`.
+  void setOwnBattery(uint16_t mv, uint32_t now_ms);
 
-  // Merges a received packet: every entry newer than what we have replaces
-  // it. Entries about ourselves are ignored. Returns the number of entries
-  // that were updated.
+  // Merges a received packet: every position or battery entry newer than
+  // what we have replaces it. Entries about ourselves are ignored. Returns
+  // the number of position entries that were updated.
   uint8_t merge(const Packet& packet, int16_t rssi, uint32_t now_ms);
 
-  // Forgets other trackers whose position is older than FORGET_AFTER_MS.
+  // Forgets other trackers' positions and battery reports older than
+  // FORGET_AFTER_MS.
   void expire(uint32_t now_ms);
 
-  // Fills `out` with our own entry (if known) followed by all other known
-  // trackers.
+  // Fills `out` with our own position and battery (if known) followed by
+  // those of all other known trackers.
   void fillPacket(Packet* out, uint8_t flags, uint32_t now_ms) const;
 
   const Peer& peer(uint8_t id) const { return peers_[id]; }
   uint32_t ageMs(uint8_t id, uint32_t now_ms) const { return now_ms - peers_[id].fix_ms; }
+  uint32_t batteryAgeMs(uint8_t id, uint32_t now_ms) const { return now_ms - peers_[id].battery_ms; }
+  bool batteryLow(uint8_t id) const {
+    return peers_[id].battery_known && peers_[id].battery_mv < LOW_BATTERY_MV;
+  }
   uint8_t knownOthers() const;
 
   // True if a tracker that is being looked at has sent a packet within

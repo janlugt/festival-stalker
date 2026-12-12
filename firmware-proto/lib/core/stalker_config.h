@@ -22,6 +22,11 @@ const uint32_t STALE_AFTER_MS = 5UL * 60 * 1000;
 const uint32_t FORGET_AFTER_MS = 30UL * 60 * 1000;
 const uint32_t BLINK_HALF_PERIOD_MS = 250;
 const uint32_t SHARED_LED_SWITCH_MS = 600;  // alternate peers sharing an LED
+// A peer whose battery is below LOW_BATTERY_MV flicks off twice every
+// LOW_BATTERY_PERIOD_MS, for LOW_BATTERY_GAP_MS each time.
+const uint16_t LOW_BATTERY_MV = 3500;
+const uint32_t LOW_BATTERY_PERIOD_MS = 2000;
+const uint32_t LOW_BATTERY_GAP_MS = 120;
 
 // ── Modes ──────────────────────────────────────────────────────────────────
 const float VIEW_ENTER_TILT_DEG = 30.0f;  // held flat: tilt below this

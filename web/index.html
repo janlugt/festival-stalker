@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festival Stalker debug</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Festival Stalker <span class="sub">debug console</span></h1>
+  <div class="conn">
+    <span id="conn-state" class="pill off">not connected</span>
+    <button id="connect" class="primary">Connect</button>
+    <button id="disconnect" hidden>Disconnect</button>
+  </div>
+</header>
+
+<div id="unsupported" class="banner" hidden>
+  This browser has no Web Serial. Use Chrome or Edge on a computer (or Chrome
+  on Android 17+), over HTTPS or from localhost.
+</div>
+
+<main>
+  <section class="card" id="status-card">
+    <h2>Tracker <span id="tracker-id">–</span></h2>
+    <dl id="status" class="grid">
+      <dt>Mode</dt><dd id="s-mode">–</dd>
+      <dt>Heading</dt><dd id="s-hdg">–</dd>
+      <dt>Tilt</dt><dd id="s-tilt">–</dd>
+      <dt>Battery</dt><dd id="s-bat">–</dd>
+      <dt>GPS</dt><dd id="s-gps">–</dd>
+      <dt>Fix</dt><dd id="s-fix">–</dd>
+      <dt>Radio</dt><dd id="s-radio">–</dd>
+      <dt>Duty cycle</dt><dd id="s-duty">–</dd>
+      <dt>Uptime</dt><dd id="s-up">–</dd>
+    </dl>
+    <label class="check"><input type="checkbox" id="show-coords"> Show coordinates</label>
+  </section>
+
+  <section class="card" id="radar-card">
+    <h2>Radar <label class="check inline"><input type="checkbox" id="heading-up" checked> heading up</label></h2>
+    <svg id="radar" viewBox="-110 -110 220 220" aria-label="Peers by direction and distance"></svg>
+    <p class="hint" id="radar-scale"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>Peers</h2>
+    <table id="peers">
+      <thead>
+        <tr><th>ID</th><th>Distance</th><th>Bearing</th><th>Position age</th><th>Heard</th><th>RSSI</th><th>Flags</th><th>Battery</th></tr>
+      </thead>
+      <tbody><tr><td colspan="8" class="empty">No peers yet</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card wide">
+    <h2>Commands</h2>
+    <div class="buttons">
+      <button data-cmd="s" title="Print the text status once">Status (s)</button>
+      <button data-cmd="d" title="Toggle the text debug output">Debug on/off (d)</button>
+      <button data-cmd="c" data-confirm="Start a 30 s compass calibration? Rotate the tracker slowly through every orientation." title="30 s compass calibration">Calibrate compass (c)</button>
+      <button data-cmd="x" data-confirm="Clear the saved compass calibration?" title="Back to no calibration">Clear calibration (x)</button>
+      <button data-cmd="h">Help (h)</button>
+    </div>
+    <form id="send-form">
+      <input id="send-text" placeholder="Send text…" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
+  <section class="card wide" id="update-card">
+    <h2>Firmware update</h2>
+    <div class="update-row">
+      <select id="fw-source">
+        <option value="file">Firmware file (.bin)…</option>
+      </select>
+      <input type="file" id="fw-file" accept=".bin,application/octet-stream">
+      <button id="fw-start" class="primary" disabled>Update firmware</button>
+      <button id="fw-pick" hidden>Select the bootloader port</button>
+    </div>
+    <p id="fw-info" class="hint left"></p>
+    <progress id="fw-progress" max="1" value="0" hidden></progress>
+    <p id="fw-status" class="hint left"></p>
+    <p class="hint left">
+      Updating erases the compass calibration saved on the tracker; it then
+      uses its built-in one from <code>tracker_config.h</code>. With no
+      tracker connected, the update goes to a Feather that is already in its
+      bootloader (double-press its reset button: the red LED pulses).
+    </p>
+  </section>
+
+  <section class="card wide">
+    <h2>Log
+      <span class="log-tools">
+        <label class="check inline"><input type="checkbox" id="show-json"> JSON lines</label>
+        <label class="check inline"><input type="checkbox" id="autoscroll" checked> autoscroll</label>
+        <button id="clear-log">Clear</button>
+        <button id="save-log">Save</button>
+      </span>
+    </h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<footer>
+  Talks to the tracker over USB with Web Serial. Nothing leaves this page:
+  no tracking, no map tiles; it only loads firmware files from its own site.
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

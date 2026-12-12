@@ -1,0 +1,69 @@
+# Publishes the debug console (web/) to GitHub Pages, with the tracker
+# firmware built for every tracker ID in firmware/, so the page can update
+# trackers without PlatformIO. Enable it once under Settings → Pages →
+# Source: GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [web/**, firmware-proto/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware-proto/platformio.ini') }}
+      - run: pip install platformio
+      - name: Native tests
+        run: make -C firmware-proto test
+      - name: Build tracker firmware
+        working-directory: firmware-proto
+        run: |
+          envs=$(grep -oE '^\[env:tracker[0-9]+\]' platformio.ini | sed -E 's/\[env:(.*)\]/\1/')
+          for e in $envs; do pio run -e "$e"; done
+          mkdir -p ../_site/firmware
+          python3 - $envs <<'EOF'
+          import json, os, shutil, subprocess, sys, datetime
+          files = []
+          for env in sys.argv[1:]:
+              shutil.copy(f".pio/build/{env}/firmware.bin", f"../_site/firmware/{env}.bin")
+              files.append({"id": int(env.removeprefix("tracker")), "file": f"{env}.bin",
+                            "size": os.path.getsize(f"../_site/firmware/{env}.bin")})
+          commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+          built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          json.dump({"commit": commit, "built": built, "files": files},
+                    open("../_site/firmware/index.json", "w"), indent=1)
+          EOF
+      - run: cp -r web/. _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

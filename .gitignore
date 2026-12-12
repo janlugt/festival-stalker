@@ -8,3 +8,7 @@ __pycache__/
 fp-info-cache
 \#auto_saved_files#
 pcb/build/
+
+# Pages build output; web/firmware/ is a local copy for testing the page
+_site/
+web/firmware/

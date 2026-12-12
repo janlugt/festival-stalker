@@ -104,11 +104,18 @@ static void test_protocol() {
   p.entries[1].id = 4;
   p.entries[1].pos = ll(-33.9, -70.7);
   p.entries[1].age_s = 65535;
+  p.battery_count = 2;
+  p.batteries[0].id = 2;
+  p.batteries[0].mv = 3871;
+  p.batteries[0].age_s = 0;
+  p.batteries[1].id = 6;
+  p.batteries[1].mv = 6000;  // clamped to 5.05 V
+  p.batteries[1].age_s = 1200;
 
   uint8_t buf[MAX_PACKET_LEN];
   uint8_t len = encodePacket(p, buf, sizeof(buf));
-  CHECK(len == HEADER_LEN + 2 * ENTRY_LEN);
-  CHECK(buf[0] == 'F' && buf[1] == 'S' && buf[2] == PROTOCOL_VERSION);
+  CHECK(len == HEADER_LEN + 2 * ENTRY_LEN + 2 * BATTERY_LEN);
+  CHECK(buf[0] == 'F' && buf[1] == 'S' && buf[2] == PROTOCOL_VERSION && buf[5] == 2);
 
   Packet q;
   CHECK(decodePacket(buf, len, &q));
@@ -118,26 +125,59 @@ static void test_protocol() {
   CHECK(q.entries[1].id == 4 && q.entries[1].age_s == 65535);
   CHECK(q.entries[1].pos.lat_e7 == p.entries[1].pos.lat_e7);
   CHECK(q.entries[1].pos.lon_e7 == p.entries[1].pos.lon_e7);
+  CHECK(q.battery_count == 2);
+  CHECK(q.batteries[0].id == 2 && q.batteries[0].mv == 3870 && q.batteries[0].age_s == 0);  // 10 mV steps
+  CHECK(q.batteries[1].id == 6 && q.batteries[1].mv == 5050 && q.batteries[1].age_s == 1200);
 
-  // Little-endian on the wire: lat of entry 0 starts at byte 6.
+  // Little-endian on the wire: lat of entry 0 starts at byte 7 (after its id).
   int32_t lat = p.entries[0].pos.lat_e7;
-  CHECK(buf[6] == (uint8_t)lat && buf[9] == (uint8_t)(lat >> 24));
+  CHECK(buf[6] == 2 && buf[7] == (uint8_t)lat && buf[10] == (uint8_t)(lat >> 24));
+  // Battery entries follow the positions: id, level, age.
+  uint8_t* b = buf + HEADER_LEN + 2 * ENTRY_LEN;
+  CHECK(b[0] == 2 && b[1] == 137 && b[2] == 0 && b[3] == 0);
+  CHECK(b[4] == 6 && b[5] == 255 && b[6] == (uint8_t)1200 && b[7] == (uint8_t)(1200 >> 8));
 
-  // A full packet of 8 entries is 93 bytes, 5 entries is 60.
+  // Positions only, no batteries: decodes with an empty battery list.
+  Packet only_pos = p;
+  only_pos.battery_count = 0;
+  uint8_t len_pos = encodePacket(only_pos, buf, sizeof(buf));
+  CHECK(len_pos == HEADER_LEN + 2 * ENTRY_LEN);
+  CHECK(decodePacket(buf, len_pos, &q) && q.count == 2 && q.battery_count == 0);
+  // Batteries only (a tracker without a fix).
+  Packet only_bat = p;
+  only_bat.count = 0;
+  uint8_t len_bat = encodePacket(only_bat, buf, sizeof(buf));
+  CHECK(len_bat == HEADER_LEN + 2 * BATTERY_LEN);
+  CHECK(decodePacket(buf, len_bat, &q) && q.count == 0 && q.battery_count == 2 && q.batteries[1].id == 6);
+
+  // A full packet: 8 positions and 8 batteries is 6 + 88 + 32 = 126 bytes.
   p.count = MAX_TRACKERS;
+  p.battery_count = MAX_TRACKERS;
   for (uint8_t i = 0; i < MAX_TRACKERS; i++) {
     p.entries[i].id = i;
     p.entries[i].pos = ll(52, 5);
     p.entries[i].age_s = i;
+    p.batteries[i].id = i;
+    p.batteries[i].mv = 3700;
+    p.batteries[i].age_s = i;
   }
-  CHECK(encodePacket(p, buf, sizeof(buf)) == 93);
-  CHECK(encodePacket(p, buf, 92) == 0);
+  CHECK(MAX_PACKET_LEN == 126);
+  CHECK(encodePacket(p, buf, sizeof(buf)) == 126);
+  CHECK(encodePacket(p, buf, 125) == 0);
+  // Back to the small packet (2 positions, 2 batteries) for the rejection tests.
+  only_pos.battery_count = 2;
+  len = encodePacket(only_pos, buf, sizeof(buf));
 
   // Rejections.
   uint8_t bad[MAX_PACKET_LEN];
   memcpy(bad, buf, len);
-  CHECK(!decodePacket(bad, 4, &q));            // too short
-  CHECK(!decodePacket(bad, len - 1, &q));      // not a whole entry
+  CHECK(!decodePacket(bad, 5, &q));            // too short
+  CHECK(!decodePacket(bad, len - 1, &q));      // not a whole battery entry
+  bad[5] = 3;
+  CHECK(!decodePacket(bad, len, &q));          // position count past the end
+  memcpy(bad, buf, len);
+  bad[5] = MAX_TRACKERS + 1;
+  CHECK(!decodePacket(bad, len, &q));          // position count too large
   bad[0] = 'X';
   CHECK(!decodePacket(bad, len, &q));          // magic
   memcpy(bad, buf, len);
@@ -149,7 +189,12 @@ static void test_protocol() {
   memcpy(bad, buf, len);
   bad[HEADER_LEN] = 200;
   CHECK(!decodePacket(bad, len, &q));          // entry id out of range
-  CHECK(decodePacket(buf, HEADER_LEN, &q) && q.count == 0);  // header only is fine
+  memcpy(bad, buf, len);
+  bad[HEADER_LEN + 2 * ENTRY_LEN] = MAX_TRACKERS;
+  CHECK(!decodePacket(bad, len, &q));          // battery id out of range
+  memcpy(bad, buf, len);
+  bad[5] = 0;
+  CHECK(decodePacket(bad, HEADER_LEN, &q) && q.count == 0 && q.battery_count == 0);  // header only is fine
 }
 
 // ── peers ────────────────────────────────────────────────────────────────
@@ -168,6 +213,13 @@ static void addEntry(Packet* p, uint8_t id, LatLon pos, uint16_t age_s) {
   e.age_s = age_s;
 }
 
+static void addBattery(Packet* p, uint8_t id, uint16_t mv, uint16_t age_s) {
+  BatteryEntry& b = p->batteries[p->battery_count++];
+  b.id = id;
+  b.mv = mv;
+  b.age_s = age_s;
+}
+
 static void test_peers() {
   PeerTable t(1);
   CHECK(!t.ownKnown());
@@ -176,7 +228,12 @@ static void test_peers() {
   // No fix yet: the packet says so and has no entries.
   Packet out;
   t.fillPacket(&out, 0, 1000);
-  CHECK(out.count == 0 && (out.flags & FLAG_NO_FIX));
+  CHECK(out.count == 0 && out.battery_count == 0 && (out.flags & FLAG_NO_FIX));
+  // Without a fix, the battery still goes out.
+  t.setOwnBattery(3950, 1000);
+  t.fillPacket(&out, 0, 4000);
+  CHECK(out.count == 0 && out.battery_count == 1);
+  CHECK(out.batteries[0].id == 1 && out.batteries[0].mv == 3950 && out.batteries[0].age_s == 3);
 
   uint32_t now = 100000;
   t.setOwn(ll(52, 5), now - 2000);
@@ -225,6 +282,36 @@ static void test_peers() {
   addEntry(&echo, 5, ll(1, 1), 0);
   CHECK(t.merge(echo, -50, now) == 0);
   CHECK(!t.peer(5).known);
+
+  // Battery reports: own and relayed, newest wins, never about ourselves.
+  PeerTable bt(1);
+  bt.setOwnBattery(4000, now);
+  Packet bp = makePacket(0, 0);
+  addBattery(&bp, 0, 3400, 0);    // tracker 0 is almost empty
+  addBattery(&bp, 2, 3900, 600);  // relayed: 2 had 3.9 V ten minutes ago
+  addBattery(&bp, 1, 3000, 0);    // about us: ignored
+  bt.merge(bp, -80, now);
+  CHECK(bt.peer(0).battery_known && bt.peer(0).battery_mv == 3400 && bt.batteryLow(0));
+  CHECK(bt.peer(2).battery_known && bt.batteryAgeMs(2, now) == 600000 && !bt.batteryLow(2));
+  CHECK(bt.peer(1).battery_mv == 4000);
+  CHECK(!bt.peer(0).known);  // a battery report alone gives no position
+  Packet old_bat = makePacket(3, 0);
+  addBattery(&old_bat, 2, 4100, 900);  // older than what we have
+  bt.merge(old_bat, -80, now);
+  CHECK(bt.peer(2).battery_mv == 3900);
+  Packet new_bat = makePacket(3, 0);
+  addBattery(&new_bat, 2, 3800, 60);
+  bt.merge(new_bat, -80, now);
+  CHECK(bt.peer(2).battery_mv == 3800);
+  // We pass them on with their ages: own first, then 0 and 2.
+  bt.fillPacket(&out, 0, now + 10000);
+  CHECK(out.battery_count == 3);
+  CHECK(out.batteries[0].id == 1 && out.batteries[0].age_s == 10);
+  CHECK(out.batteries[1].id == 0 && out.batteries[1].mv == 3400 && out.batteries[1].age_s == 10);
+  CHECK(out.batteries[2].id == 2 && out.batteries[2].age_s == 70);
+  // Old reports are forgotten like positions.
+  bt.expire(now + FORGET_AFTER_MS + 1000);
+  CHECK(!bt.peer(0).battery_known && !bt.peer(2).battery_known && bt.peer(1).battery_known);
 
   // Expiry forgets others, never ourselves.
   t.expire(now + FORGET_AFTER_MS + 10000);
@@ -489,6 +576,28 @@ static void test_display() {
     saw_blue |= f[0].b > 0;
   }
   CHECK(saw_green && saw_blue);
+
+  // A peer with a low battery flicks off twice per period; a full one doesn't.
+  PeerTable lb(0);
+  lb.setOwn(ll(52, 5), now);
+  Packet lp = makePacket(1, 0);
+  addEntry(&lp, 1, ll(52.002, 5), 0);  // ~220 m north, no proximity blink
+  addBattery(&lp, 1, 3400, 0);
+  lb.merge(lp, -80, now);
+  uint32_t base = (now / LOW_BATTERY_PERIOD_MS + 1) * LOW_BATTERY_PERIOD_MS;  // start of a period
+  renderPeers(lb, 0, base + 10, cfg, f);
+  CHECK(litCount(f) == 0);                             // first gap
+  renderPeers(lb, 0, base + LOW_BATTERY_GAP_MS + 10, cfg, f);
+  CHECK(litCount(f) == 1);                             // between the gaps
+  renderPeers(lb, 0, base + 2 * LOW_BATTERY_GAP_MS + 10, cfg, f);
+  CHECK(litCount(f) == 0);                             // second gap
+  renderPeers(lb, 0, base + LOW_BATTERY_PERIOD_MS / 2, cfg, f);
+  CHECK(litCount(f) == 1);                             // rest of the period
+  Packet full = makePacket(1, 0);
+  addBattery(&full, 1, 4100, 0);
+  lb.merge(full, -80, now + 1);
+  renderPeers(lb, 0, base + 10, cfg, f);
+  CHECK(litCount(f) == 1);
 
   // Brightness cap.
   DisplayConfig dim = {0, true, 64};

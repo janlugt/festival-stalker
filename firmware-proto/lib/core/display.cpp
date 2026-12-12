@@ -62,6 +62,11 @@ void renderPeers(const PeerTable& peers, float true_heading_deg, uint32_t now_ms
     float level = brightnessForDistance(v.distance_m);
     if (age > STALE_AFTER_MS) level *= STALE_LEVEL;
     if (v.distance_m < PROXIMITY_BLINK_M && (now_ms / BLINK_HALF_PERIOD_MS) % 2) level = 0;
+    if (peers.batteryLow(id)) {
+      // Two short gaps at the start of every period.
+      uint32_t t = now_ms % LOW_BATTERY_PERIOD_MS;
+      if (t < LOW_BATTERY_GAP_MS || (t >= 2 * LOW_BATTERY_GAP_MS && t < 3 * LOW_BATTERY_GAP_MS)) level = 0;
+    }
 
     ids[led][count[led]] = id;
     levels[led][count[led]] = level;
