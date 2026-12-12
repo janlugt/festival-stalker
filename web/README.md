@@ -14,8 +14,8 @@ old. They follow the trackers until you drag the map. Those two views load
 tiles from those servers, which shows them the area you're looking at.
 Leaflet is in `vendor/leaflet/`, unchanged.
 
-**Use it:** plug a tracker in, open the page in Chrome or Edge on a computer
-(or Chrome on Android, with a USB-C OTG adapter) and click **Connect**. The tracker's port is the Feather's (`Feather M0` or
+**Use it:** plug a tracker in, open the page in Chrome on a Mac or on
+Android (with a USB-C OTG adapter) and click **Connect**. The tracker's port is the Feather's (`Feather M0` or
 `usbmodem…`). Close any other serial monitor first: only one program can
 hold the port. Web Serial needs HTTPS or `localhost`. The page reconnects by
 itself after a reflash.
@@ -78,16 +78,18 @@ when the lines stop). The JSON fields:
 To try the page without a tracker, call `stalkerFeed('<a JSON line>')` in
 the browser console.
 
-**Web Serial or WebUSB** (the selector next to Connect; `ports.js`):
+**Platforms** (the selector next to Connect; `ports.js`): only Chrome on
+Android and Chrome on a Mac are supported. The page picks the profile from
+the browser and warns if the selected one doesn't match.
 
-- **Web Serial** uses the operating system's USB serial driver. Use it on a
-  computer; macOS, Windows and Linux keep the tracker's serial interface for
-  themselves, so WebUSB can't open it there.
-- **WebUSB** is the default on Android. Chrome on Android lists only
-  Bluetooth serial ports on many phones (even on Android 17), but Android
-  leaves USB devices to apps, so the page drives the tracker's USB serial
+- **Android** uses WebUSB. Chrome's Web Serial on Android lists only
+  Bluetooth serial ports (checked on an Android 17 phone), but Android
+  leaves USB devices to Chrome, so the page drives the tracker's USB serial
   (CDC ACM) interface itself: line coding, DTR, and the bulk endpoints. The
-  firmware needs nothing extra for this.
+  firmware needs nothing extra for this. Plug the tracker in with a USB-C
+  OTG adapter.
+- **Mac** uses Web Serial. macOS keeps the tracker's serial interface for
+  its own driver, so WebUSB can't open it there.
 
 Both only list trackers (USB vendor IDs 0x239A, Adafruit, and 0x2E8A,
 Raspberry Pi), and the firmware update works over either.

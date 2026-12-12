@@ -156,14 +156,33 @@ export const webUsb = {
   onConnect: (cb) => navigator.usb.addEventListener('connect', (e) => cb(wrap(e.device))),
 };
 
-// WebUSB on Android (where Web Serial often can't see USB ports), Web
-// Serial elsewhere (where the OS owns the serial interface). The choice is
-// kept in localStorage.
-export function defaultApi() {
-  const saved = localStorage.getItem('transport');
-  if (saved === 'webusb' && webUsb.available) return 'webusb';
-  if (saved === 'webserial' && webSerial.available) return 'webserial';
-  const android = /Android/i.test(navigator.userAgent);
-  if (android && webUsb.available) return 'webusb';
-  return webSerial.available ? 'webserial' : webUsb.available ? 'webusb' : null;
+// Supported platforms. Each uses the one connection that works there:
+// - Android: WebUSB. Web Serial on Android only lists Bluetooth serial
+//   ports on most phones, but Android leaves USB devices to Chrome.
+// - Mac: Web Serial. macOS keeps the tracker's serial interface for its own
+//   driver, so WebUSB can't open it.
+export const PROFILES = {
+  android: {
+    label: 'Android',
+    api: 'webusb',
+    hint: 'Chrome on Android over WebUSB. Plug the tracker in with a USB-C OTG adapter.',
+  },
+  mac: {
+    label: 'Mac',
+    api: 'webserial',
+    hint: 'Chrome on a Mac over Web Serial. Close other serial monitors first: only one program can use the port.',
+  },
+};
+
+export function detectPlatform() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return 'android';
+  if (/Macintosh|Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) && navigator.maxTouchPoints <= 1) return 'mac';
+  return null;
+}
+
+// The saved choice, else the detected platform, else none.
+export function defaultProfile() {
+  const saved = localStorage.getItem('profile');
+  return saved in PROFILES ? saved : detectPlatform();
 }

@@ -63,7 +63,7 @@ h2 {
 .pill.on { color: var(--ok); border-color: var(--ok); }
 .pill.wait { color: var(--accent); border-color: var(--accent); }
 
-#transport {
+#profile {
   font: inherit;
   font-size: 13px;
   padding: 5px 6px;
@@ -71,6 +71,15 @@ h2 {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--text);
+}
+
+.profile-hint {
+  margin: 0;
+  padding: 6px 20px;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
 }
 
 button {

@@ -12,9 +12,10 @@
 <header>
   <h1>Festival Stalker <span class="sub">debug console</span></h1>
   <div class="conn">
-    <select id="transport" title="Web Serial on a computer; WebUSB on Android">
-      <option value="webserial">Web Serial</option>
-      <option value="webusb">WebUSB</option>
+    <select id="profile" title="Platform: Android uses WebUSB, Mac uses Web Serial">
+      <option value="" disabled>Platform…</option>
+      <option value="android">Android</option>
+      <option value="mac">Mac</option>
     </select>
     <span id="conn-state" class="pill off">not connected</span>
     <button id="connect" class="primary">Connect</button>
@@ -22,10 +23,8 @@
   </div>
 </header>
 
-<div id="unsupported" class="banner" hidden>
-  This browser has neither Web Serial nor WebUSB. Use Chrome or Edge on a
-  computer, or Chrome on Android, over HTTPS or from localhost.
-</div>
+<p id="profile-hint" class="profile-hint"></p>
+<div id="unsupported" class="banner" hidden></div>
 
 <main>
   <section class="card" id="status-card">

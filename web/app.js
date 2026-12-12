@@ -6,7 +6,7 @@
 // everything else in the log.
 
 import { FEATHER_VID, checkImage, flash, touch1200 } from './flasher.js';
-import { defaultApi, webSerial, webUsb } from './ports.js';
+import { PROFILES, defaultProfile, detectPlatform, webSerial, webUsb } from './ports.js';
 
 const BAUD = 115200; // never 1200: on the Feather that resets into the bootloader
 const LOW_BATTERY_MV = 3500; // LOW_BATTERY_MV in lib/core/stalker_config.h
@@ -29,8 +29,9 @@ let readDone = null;
 let wantConnected = false; // reopen the port when it comes back (reflash, replug)
 let updating = false; // a firmware update owns the USB ports
 const APIS = { webserial: webSerial, webusb: webUsb };
-let apiName = defaultApi();
-const api = () => APIS[apiName];
+let profile = defaultProfile(); // 'android', 'mac' or null
+const apiName = () => (profile ? PROFILES[profile].api : null);
+const api = () => APIS[apiName()];
 let lastPortInfo = null;
 let lastJsonMs = 0;
 let lastStatus = null;
@@ -384,23 +385,39 @@ function renderRadar(s, own) {
 }
 
 // ── UI wiring ───────────────────────────────────────────────────────────────
-for (const [name, a] of Object.entries(APIS)) {
-  const o = $('transport').querySelector(`option[value=${name}]`);
-  o.disabled = !a.available;
+// Shows the profile's hint, and why connecting won't work if it won't.
+function applyProfile() {
+  $('profile').value = profile ?? '';
+  const p = profile ? PROFILES[profile] : null;
+  $('profile-hint').textContent = p ? p.hint : '';
+  $('profile-hint').hidden = !p;
+  let problem = null;
+  const detected = detectPlatform();
+  if (!p) {
+    problem = 'Supported: Chrome on Android and Chrome on a Mac. Pick one of those platforms to try it anyway.';
+  } else if (!api().available) {
+    problem = `${p.label} needs ${api().name}, which this browser doesn't have. Use Chrome (over HTTPS or from localhost).`;
+  } else if (detected && detected !== profile) {
+    problem = `This looks like ${PROFILES[detected].label}, but the ${p.label} profile is selected.`;
+  }
+  $('unsupported').textContent = problem ?? '';
+  $('unsupported').hidden = !problem;
+  const usable = !!p && api().available;
+  $('connect').disabled = !usable;
+  $('fw-start').disabled = !fw || !usable;
 }
-if (!apiName) {
-  $('unsupported').hidden = false;
-  $('connect').disabled = true;
-  $('transport').disabled = true;
-} else {
-  $('transport').value = apiName;
-  $('transport').addEventListener('change', async () => {
-    wantConnected = false;
-    if (port) await close('user');
-    apiName = $('transport').value;
-    localStorage.setItem('transport', apiName);
-    lastPortInfo = null;
-  });
+
+$('profile').addEventListener('change', async () => {
+  wantConnected = false;
+  if (port) await close('user');
+  profile = $('profile').value || null;
+  if (profile) localStorage.setItem('profile', profile);
+  lastPortInfo = null;
+  applyProfile();
+});
+localStorage.removeItem('transport'); // replaced by the profile
+
+{
   $('connect').addEventListener('click', async () => {
     try {
       const p = await api().requestPort();
@@ -420,7 +437,7 @@ if (!apiName) {
   for (const [name, a] of Object.entries(APIS)) {
     if (!a.available) continue;
     a.onConnect(async (p) => {
-      if (name !== apiName || !wantConnected || port || updating) return;
+      if (name !== apiName() || !wantConnected || port || updating) return;
       const info = p.getInfo();
       if (lastPortInfo && (info.usbVendorId !== lastPortInfo.usbVendorId || info.usbProductId !== lastPortInfo.usbProductId)) return;
       await new Promise((r) => setTimeout(r, 500)); // let the tracker start its USB serial
@@ -451,7 +468,7 @@ function setFirmware(image, name, trackerId) {
   fw = problem ? null : { image, name, trackerId };
   if (problem) fwInfo(`${name}: ${problem}`, 'error');
   else fwInfo(`${name}: ${(image.length / 1024).toFixed(1)} KB${trackerId != null ? `, for tracker ${trackerId}` : ''}`);
-  $('fw-start').disabled = !fw || !apiName;
+  $('fw-start').disabled = !fw || !profile || !api().available;
 }
 
 async function loadManifest() {
@@ -630,6 +647,7 @@ $('save-log').addEventListener('click', () => {
 for (const id of ['show-coords', 'heading-up', 'follow']) $(id).addEventListener('change', render);
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
 setView(view);
+applyProfile();
 
 setState('not connected', 'off');
 
