@@ -66,7 +66,10 @@ class Link {
   }
 
   async open() {
-    await this.port.open({ baudRate: 115200 });
+    // A large buffer: Chrome's Web Serial (default 255 bytes) otherwise
+    // sends a block in 255-byte writes, which don't line up with the
+    // bootloader's 64-byte USB packets.
+    await this.port.open({ baudRate: 115200, bufferSize: 16384 });
     this.writer = this.port.writable.getWriter();
     this.reader = this.port.readable.getReader();
     this.loop = (async () => {
@@ -195,17 +198,20 @@ export async function flash(port, image, progress = () => {}, log = () => {}) {
       const want = crc16(chunk);
       if (got !== want) throw new Error(`verify failed at 0x${hex(addr)}: CRC ${got.toString(16)}, expected ${want.toString(16)}`);
     };
-    // The bootloader mishandles S data that arrives in the same USB packet as
-    // the S command: it shifts the block, and stray bytes then run as
-    // commands. Waiting between the two isn't enough in Chrome, so the
-    // command is padded to exactly one 64-byte packet with "N#" commands in
-    // front (each answered with "\n\r", skipped by readUntil); the data
-    // then always starts a packet of its own.
+    // The bootloader reads S data packet by packet and drops whatever else a
+    // packet holds: a command sharing a packet with the start or the end of
+    // the data is lost, or shifts the data. Chrome's Web Serial makes that
+    // likely: a write resolves once Chrome has buffered it, and Chrome then
+    // merges and splits buffered writes freely. So:
+    // - the command is padded to exactly one 64-byte packet with "N#"
+    //   commands in front (each answered with "\n\r", skipped by readUntil);
+    // - each write gets time to leave Chrome before the next one goes in.
     const sendS = async (addr, data) => {
       const cmd = `S${hex(addr)},${data.length.toString(16).toUpperCase().padStart(5, '0')}#`; // 16 bytes
       await link.write('N#'.repeat((PAGE - cmd.length) / 2) + cmd);
-      await sleep(5);
+      await sleep(15);
       await link.write(data);
+      await sleep(15 + Math.ceil(data.length / 256)); // ~4 ms per 4 KB on the bus, plus margin
     };
     const resync = async () => {
       // If the bootloader is still waiting for S data, this completes it;
