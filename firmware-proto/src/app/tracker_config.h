@@ -27,7 +27,7 @@ static const stalker::DisplayConfig& DISPLAY_CONFIG = DISPLAY_CONFIGS[TRACKER_ID
 // saved in flash, but every USB upload erases the whole flash, so copy the
 // "Calibration saved" values here to keep them across uploads.
 static const stalker::MagCalibration BUILTIN_CALS[] = {
-    {{0, 0, 0}, {1, 1, 1}},                                  // tracker 0: not calibrated yet
+    {{0.027f, 0.007f, 0.071f}, {0.928f, 1.352f, 0.846f}},    // tracker 0: 2026-12-12
     {{0.117f, -0.248f, -0.328f}, {0.984f, 1.137f, 0.906f}},  // tracker 1: 2026-12-12
 };
 static_assert(TRACKER_ID < sizeof(BUILTIN_CALS) / sizeof(BUILTIN_CALS[0]),
