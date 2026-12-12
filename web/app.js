@@ -6,6 +6,7 @@
 // everything else in the log.
 
 import { FEATHER_VID, checkImage, flash, touch1200 } from './flasher.js';
+import { defaultApi, webSerial, webUsb } from './ports.js';
 
 const BAUD = 115200; // never 1200: on the Feather that resets into the bootloader
 const LOW_BATTERY_MV = 3500; // LOW_BATTERY_MV in lib/core/stalker_config.h
@@ -27,6 +28,9 @@ let writer = null;
 let readDone = null;
 let wantConnected = false; // reopen the port when it comes back (reflash, replug)
 let updating = false; // a firmware update owns the USB ports
+const APIS = { webserial: webSerial, webusb: webUsb };
+let apiName = defaultApi();
+const api = () => APIS[apiName];
 let lastPortInfo = null;
 let lastJsonMs = 0;
 let lastStatus = null;
@@ -275,13 +279,26 @@ function renderRadar(s, own) {
 }
 
 // ── UI wiring ───────────────────────────────────────────────────────────────
-if (!('serial' in navigator)) {
+for (const [name, a] of Object.entries(APIS)) {
+  const o = $('transport').querySelector(`option[value=${name}]`);
+  o.disabled = !a.available;
+}
+if (!apiName) {
   $('unsupported').hidden = false;
   $('connect').disabled = true;
+  $('transport').disabled = true;
 } else {
+  $('transport').value = apiName;
+  $('transport').addEventListener('change', async () => {
+    wantConnected = false;
+    if (port) await close('user');
+    apiName = $('transport').value;
+    localStorage.setItem('transport', apiName);
+    lastPortInfo = null;
+  });
   $('connect').addEventListener('click', async () => {
     try {
-      const p = await navigator.serial.requestPort();
+      const p = await api().requestPort();
       wantConnected = true;
       await open(p);
     } catch (e) {
@@ -295,17 +312,20 @@ if (!('serial' in navigator)) {
     else setState('not connected', 'off');
   });
   // A reflash or replug makes the port disappear and come back.
-  navigator.serial.addEventListener('connect', async (e) => {
-    if (!wantConnected || port || updating) return;
-    const info = e.target.getInfo();
-    if (lastPortInfo && (info.usbVendorId !== lastPortInfo.usbVendorId || info.usbProductId !== lastPortInfo.usbProductId)) return;
-    await new Promise((r) => setTimeout(r, 500)); // let the tracker start its USB serial
-    try {
-      await open(e.target);
-    } catch (err) {
-      log(`could not reconnect: ${err.message}`, 'sys');
-    }
-  });
+  for (const [name, a] of Object.entries(APIS)) {
+    if (!a.available) continue;
+    a.onConnect(async (p) => {
+      if (name !== apiName || !wantConnected || port || updating) return;
+      const info = p.getInfo();
+      if (lastPortInfo && (info.usbVendorId !== lastPortInfo.usbVendorId || info.usbProductId !== lastPortInfo.usbProductId)) return;
+      await new Promise((r) => setTimeout(r, 500)); // let the tracker start its USB serial
+      try {
+        await open(p);
+      } catch (err) {
+        log(`could not reconnect: ${err.message}`, 'sys');
+      }
+    });
+  }
 }
 
 // ── Firmware update ─────────────────────────────────────────────────────────
@@ -326,7 +346,7 @@ function setFirmware(image, name, trackerId) {
   fw = problem ? null : { image, name, trackerId };
   if (problem) fwInfo(`${name}: ${problem}`, 'error');
   else fwInfo(`${name}: ${(image.length / 1024).toFixed(1)} KB${trackerId != null ? `, for tracker ${trackerId}` : ''}`);
-  $('fw-start').disabled = !fw || !('serial' in navigator);
+  $('fw-start').disabled = !fw || !apiName;
 }
 
 async function loadManifest() {
@@ -383,7 +403,7 @@ async function findBootloaderPort(appInfo, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 300));
-    for (const p of await navigator.serial.getPorts()) {
+    for (const p of await api().getPorts()) {
       const i = p.getInfo();
       if (i.usbVendorId === FEATHER_VID && (!appInfo || i.usbProductId !== appInfo.usbProductId)) return p;
     }
@@ -398,7 +418,7 @@ function pickBootloaderPort() {
     b.hidden = false;
     b.onclick = async () => {
       try {
-        resolve(await navigator.serial.requestPort({ filters: [{ usbVendorId: FEATHER_VID }] }));
+        resolve(await api().requestPort([FEATHER_VID]));
       } catch (e) {
         reject(e);
       } finally {
@@ -435,7 +455,7 @@ async function startUpdate() {
       }
     } else {
       fwStatus('pick the Feather in its bootloader (double-press reset first)');
-      boot = await navigator.serial.requestPort({ filters: [{ usbVendorId: FEATHER_VID }] });
+      boot = await api().requestPort([FEATHER_VID]);
     }
     await new Promise((r) => setTimeout(r, 300));
     const t0 = Date.now();
@@ -458,7 +478,7 @@ async function startUpdate() {
   // The tracker may have come back while we were busy.
   if (wantConnected && !port) {
     await new Promise((r) => setTimeout(r, 1500));
-    for (const p of await navigator.serial.getPorts()) {
+    for (const p of await api().getPorts()) {
       const i = p.getInfo();
       if (!port && lastPortInfo && i.usbVendorId === lastPortInfo.usbVendorId && i.usbProductId === lastPortInfo.usbProductId) {
         try { await open(p); } catch {}

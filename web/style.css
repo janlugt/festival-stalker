@@ -63,6 +63,16 @@ h2 {
 .pill.on { color: var(--ok); border-color: var(--ok); }
 .pill.wait { color: var(--accent); border-color: var(--accent); }
 
+#transport {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+
 button {
   font: inherit;
   font-size: 14px;

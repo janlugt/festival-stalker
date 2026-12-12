@@ -8,7 +8,7 @@ commands. It also updates the firmware. No build step, no server, and no
 requests outside its own site.
 
 **Use it:** plug a tracker in, open the page in Chrome or Edge on a computer
-and click **Connect**. The tracker's port is the Feather's (`Feather M0` or
+(or Chrome on Android, with a USB-C OTG adapter) and click **Connect**. The tracker's port is the Feather's (`Feather M0` or
 `usbmodem…`). Close any other serial monitor first: only one program can
 hold the port. Web Serial needs HTTPS or `localhost`. The page reconnects by
 itself after a reflash.
@@ -71,5 +71,16 @@ when the lines stop). The JSON fields:
 To try the page without a tracker, call `stalkerFeed('<a JSON line>')` in
 the browser console.
 
-**Phones:** Chrome on Android gets Web Serial for USB from Android 17. Older
-Android versions need WebUSB instead (see [the phone page plan](../docs/web-app.md)).
+**Web Serial or WebUSB** (the selector next to Connect; `ports.js`):
+
+- **Web Serial** uses the operating system's USB serial driver. Use it on a
+  computer; macOS, Windows and Linux keep the tracker's serial interface for
+  themselves, so WebUSB can't open it there.
+- **WebUSB** is the default on Android. Chrome on Android lists only
+  Bluetooth serial ports on many phones (even on Android 17), but Android
+  leaves USB devices to apps, so the page drives the tracker's USB serial
+  (CDC ACM) interface itself: line coding, DTR, and the bulk endpoints. The
+  firmware needs nothing extra for this.
+
+Both only list trackers (USB vendor IDs 0x239A, Adafruit, and 0x2E8A,
+Raspberry Pi), and the firmware update works over either.

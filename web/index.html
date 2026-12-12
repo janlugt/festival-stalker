@@ -10,6 +10,10 @@
 <header>
   <h1>Festival Stalker <span class="sub">debug console</span></h1>
   <div class="conn">
+    <select id="transport" title="Web Serial on a computer; WebUSB on Android">
+      <option value="webserial">Web Serial</option>
+      <option value="webusb">WebUSB</option>
+    </select>
     <span id="conn-state" class="pill off">not connected</span>
     <button id="connect" class="primary">Connect</button>
     <button id="disconnect" hidden>Disconnect</button>
@@ -17,8 +21,8 @@
 </header>
 
 <div id="unsupported" class="banner" hidden>
-  This browser has no Web Serial. Use Chrome or Edge on a computer (or Chrome
-  on Android 17+), over HTTPS or from localhost.
+  This browser has neither Web Serial nor WebUSB. Use Chrome or Edge on a
+  computer, or Chrome on Android, over HTTPS or from localhost.
 </div>
 
 <main>
