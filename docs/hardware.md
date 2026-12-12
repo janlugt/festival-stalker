@@ -107,13 +107,16 @@ Each step has a bring-up sketch in `firmware-proto/` (see
       is near 0 with +X pointing north and increases clockwise.
 - [ ] Ring (`bringup-ring`): all 16 LEDs work. Note which index points
       along the LSM303's +X and which way the indices run, for
-      `DISPLAY_CONFIG`.
+      `DISPLAY_CONFIGS` in `firmware-proto/src/app/tracker_config.h`.
 - [ ] LoRa (`bringup-lora0` / `bringup-lora1`): pings both ways at
       869.525 MHz
 - [ ] Battery: the `bat` value in the tracker firmware's status line
       matches a multimeter
-- [ ] Compass calibration (tracker firmware, `c`): saved, and the heading
-      agrees with a phone compass to within ~10°
+- [ ] Compass calibration (tracker firmware, `c`): saved, copied into
+      `BUILTIN_CALS`, and the heading agrees with a phone compass to within
+      ~10°
+- [ ] North pointer (`bringup-north0` / `bringup-north1`): the red LED keeps
+      pointing north while the board is turned
 
 ## Reference
 

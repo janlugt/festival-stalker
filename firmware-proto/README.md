@@ -52,7 +52,8 @@ each upload.
 | --- | --- |
 | `bringup-gps` | NMEA passthrough. Keys: `s` standby, `w` wake, `r` RMC+GGA at 1 Hz, `a` all sentences. |
 | `bringup-imu` | I²C scan (expect 0x19 and 0x1E), then accelerometer, magnetometer, tilt and raw heading. Lay it flat with +X pointing north: the heading should be near 0 and increase clockwise. |
-| `bringup-ring` | Lights LED 0 red, then walks the index around. Use this to set `DISPLAY_CONFIG` in `src/app/main.cpp`: which physical LED points along the LSM303's +X, and whether indices go clockwise. |
+| `bringup-ring` | Lights LED 0 red, then walks the index around. Use this to set the tracker's `DISPLAY_CONFIGS` entry in `src/app/tracker_config.h`: which physical LED points along the LSM303's +X, and whether indices go clockwise. |
+| `bringup-north0` / `bringup-north1` | Compass needle: lights the LED pointing to true north in red and the forward LED in dim blue, using the tracker's settings from `tracker_config.h`. Turn the board: the red LED should keep pointing north. Checks the ring orientation and the compass calibration together. |
 | `bringup-lora0` / `bringup-lora1` | Ping between two trackers, with RSSI and SNR. |
 
 ## Using the tracker firmware
@@ -66,8 +67,11 @@ Serial commands (115200 baud):
 | `d` | Turn the once-a-second status output on or off. |
 | `s` | Print the status once. |
 
-Firmware uploads erase flash, so recalibrate after each upload. Do it with
-everything mounted in its final position.
+Firmware uploads erase flash, including a saved calibration. To keep a
+calibration, copy the numbers from the "Calibration saved" line into the
+tracker's `BUILTIN_CALS` entry in `src/app/tracker_config.h`. The firmware
+uses those whenever flash holds no calibration. Calibrate with everything
+mounted in its final position.
 
 What the ring shows (only in viewing mode, i.e. held flat and moving):
 
