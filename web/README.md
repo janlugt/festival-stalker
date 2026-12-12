@@ -4,8 +4,15 @@ A static page that talks to a tracker over USB with
 [Web Serial](https://developer.chrome.com/docs/capabilities/serial). It
 shows the tracker's status, its peers (distance, bearing, ages, RSSI,
 battery) on a table and a radar, the raw log, and buttons for the serial
-commands. It also updates the firmware. No build step, no server, and no
-requests outside its own site.
+commands. It also updates the firmware. No build step and no server.
+
+**Views:** radar (no network), map (OpenStreetMap tiles) and satellite
+(Esri World Imagery; OpenStreetMap has no imagery). The map views show this
+tracker with its heading, and each peer in its colour with its distance; a
+red outline means a low battery, faded means its position is over 5 minutes
+old. They follow the trackers until you drag the map. Those two views load
+tiles from those servers, which shows them the area you're looking at.
+Leaflet is in `vendor/leaflet/`, unchanged.
 
 **Use it:** plug a tracker in, open the page in Chrome or Edge on a computer
 (or Chrome on Android, with a USB-C OTG adapter) and click **Connect**. The tracker's port is the Feather's (`Feather M0` or

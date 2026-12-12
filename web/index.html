@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Festival Stalker debug</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<script src="vendor/leaflet/leaflet.js"></script>
 </head>
 <body>
 <header>
@@ -43,8 +45,17 @@
   </section>
 
   <section class="card" id="radar-card">
-    <h2>Radar <label class="check inline"><input type="checkbox" id="heading-up" checked> heading up</label></h2>
+    <h2>
+      <span class="seg" role="tablist">
+        <button data-view="radar" class="on">Radar</button>
+        <button data-view="map">Map</button>
+        <button data-view="satellite">Satellite</button>
+      </span>
+      <label class="check inline" id="heading-up-label"><input type="checkbox" id="heading-up" checked> heading up</label>
+      <label class="check inline" id="follow-label" hidden><input type="checkbox" id="follow" checked> follow</label>
+    </h2>
     <svg id="radar" viewBox="-110 -110 220 220" aria-label="Peers by direction and distance"></svg>
+    <div id="map" hidden></div>
     <p class="hint" id="radar-scale"></p>
   </section>
 
@@ -108,8 +119,10 @@
 </main>
 
 <footer>
-  Talks to the tracker over USB with Web Serial. Nothing leaves this page:
-  no tracking, no map tiles; it only loads firmware files from its own site.
+  Talks to the tracker over USB. No tracking: the page only loads firmware
+  files from its own site, and map tiles from OpenStreetMap (map) or Esri
+  (satellite) while those views are open, which shows those servers the area
+  you're looking at. The radar view needs no network.
 </footer>
 
 <script type="module" src="app.js"></script>

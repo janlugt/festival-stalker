@@ -232,7 +232,112 @@ function render() {
   });
   $('peers').tBodies[0].innerHTML = rows.join('') || '<tr><td colspan="8" class="empty">No peers yet</td></tr>';
 
-  renderRadar(s, own);
+  if (view === 'radar') renderRadar(s, own);
+  else renderMap(s, own);
+}
+
+// ── Map and satellite views (Leaflet) ────────────────────────────────────────
+// Tiles: OpenStreetMap's standard tiles, and Esri World Imagery for the
+// satellite view (OpenStreetMap has no imagery of its own).
+let view = localStorage.getItem('view') || 'radar';
+let map = null;
+let tileLayers = null;
+let markers = null;
+
+function ensureMap() {
+  if (map) return;
+  map = L.map('map', { zoomControl: true });
+  tileLayers = {
+    map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }),
+    satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    }),
+  };
+  markers = L.layerGroup().addTo(map);
+  map.setView([0, 0], 2);
+  // Moving the map by hand stops it following the trackers.
+  map.on('dragstart', () => {
+    $('follow').checked = false;
+  });
+  map.on('zoomend', () => lastStatus && view !== 'radar' && renderMap(lastStatus, lastStatus.lat != null ? lastStatus : null));
+}
+
+function setView(v) {
+  view = v;
+  localStorage.setItem('view', v);
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === v);
+  const isMap = v !== 'radar';
+  $('radar').toggleAttribute('hidden', isMap); // an SVG element has no .hidden property
+  $('map').hidden = !isMap;
+  $('heading-up-label').hidden = isMap;
+  $('follow-label').hidden = !isMap;
+  if (isMap) {
+    ensureMap();
+    for (const [k, layer] of Object.entries(tileLayers)) {
+      if (k === v) layer.addTo(map);
+      else layer.remove();
+    }
+    map.invalidateSize();
+    fitted = false;
+  }
+  render();
+  if (!lastStatus) $('radar-scale').textContent = isMap ? 'waiting for the tracker' : '';
+}
+
+let fitted = false;
+function renderMap(s, own) {
+  ensureMap();
+  markers.clearLayers();
+  const points = [];
+  const peers = s.peers.filter((p) => p.lat != null);
+  for (const p of peers) {
+    const ll = [p.lat, p.lon];
+    points.push(ll);
+    const stale = p.age > STALE_AFTER_S;
+    const low = p.bat != null && p.bat < LOW_BATTERY_MV;
+    if (own) {
+      L.polyline([[own.lat, own.lon], ll], { color: rgb(p.id), weight: 2, dashArray: '4 6', opacity: stale ? 0.4 : 0.9 }).addTo(markers);
+    }
+    const v = own ? vectorTo(own, p) : null;
+    const label = `${p.id}${v ? ` · ${fmtDist(v.distance)}` : ''}${stale ? ` · ${fmtAge(p.age)} old` : ''}${low ? ' · LOW' : ''}`;
+    L.circleMarker(ll, {
+      radius: 8,
+      color: low ? '#e03131' : '#222',
+      weight: low ? 3 : 1.5,
+      fillColor: rgb(p.id),
+      fillOpacity: stale ? 0.35 : 0.95,
+    })
+      .bindTooltip(label, { permanent: true, direction: 'right', offset: [8, 0], className: 'peer-label' })
+      .addTo(markers);
+  }
+  if (own) {
+    const ll = [own.lat, own.lon];
+    points.push(ll);
+    // Heading: a short line from our position, 40 px long at any zoom.
+    const c = map.latLngToContainerPoint(ll);
+    const h = rad(s.hdg);
+    const tip = map.containerPointToLatLng([c.x + 40 * Math.sin(h), c.y - 40 * Math.cos(h)]);
+    L.polyline([ll, tip], { color: '#6c3bd1', weight: 4 }).addTo(markers);
+    L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: rgb(s.id), fillOpacity: 1 })
+      .bindTooltip(`${s.id} (this tracker)`, { direction: 'right', offset: [10, 0], className: 'peer-label' })
+      .addTo(markers);
+  }
+  if ($('follow').checked && points.length) {
+    if (points.length === 1) {
+      if (!fitted) map.setView(points[0], 17);
+      else map.panTo(points[0], { animate: false });
+    } else {
+      map.fitBounds(points, { padding: [40, 40], maxZoom: 18, animate: false });
+    }
+    fitted = true;
+  }
+  $('radar-scale').textContent = own
+    ? peers.length ? '' : 'no peer positions yet'
+    : peers.length ? 'no own fix: showing peers only' : 'waiting for a GPS fix';
 }
 
 function niceRange(m) {
@@ -516,7 +621,9 @@ $('save-log').addEventListener('click', () => {
   a.click();
   URL.revokeObjectURL(a.href);
 });
-for (const id of ['show-coords', 'heading-up']) $(id).addEventListener('change', render);
+for (const id of ['show-coords', 'heading-up', 'follow']) $(id).addEventListener('change', render);
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+setView(view);
 
 setState('not connected', 'off');
 
