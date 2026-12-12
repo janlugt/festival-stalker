@@ -61,16 +61,19 @@ is looking at it, and position updates only matter while someone is moving.
 
 | Mode | Detected by | LED ring | GPS | Radio |
 |---|---|---|---|---|
-| **Viewing** | Held roughly flat (on below 25° tilt, off above 30°) | On | Continuous, 1 Hz | Send and listen every cycle (fast cycle) |
-| **Carried** | Hanging/tilted and moving | Off | Duty-cycled, one fix every ~30–60 s | Send at a slower rate, listen in peer slots |
+| **Viewing** | Held roughly flat (on below 25° tilt, off above 30°) | On | Continuous, 1 Hz | Like carried |
+| **Carried** | Hanging/tilted and moving | Off | Duty-cycled, one fix every ~30–60 s | Send every 60 s, listen in peer slots |
 | **Stationary** | No motion for a few minutes | Off | Standby/backup (keeps hot-start data) | Send rarely (e.g. every 5 min), listen briefly |
 
-**Follow mode.** When another tracker is between 10 and 50 m away, a
-minute-old position is already wrong by a large angle, so both the GPS and
-the radio go fast (GPS continuous, send every cycle) whatever the mode,
-until a minute after no peer is in that range. Closer than 10 m the LED
-blinks anyway; beyond 50 m the normal rates are fine. The same fast rates
-apply while a peer is being viewed.
+**High accuracy: shake to find your friends.** At 10–50 m, a minute-old
+position is wrong by a large angle. Keeping the GPS on whenever trackers are
+that close would drain friends who walk together, so it is on request:
+shake the tracker sideways a few times while holding it flat. The ring
+pulses twice, and for 3 minutes every tracker within 100 m keeps its GPS on
+and sends every 10 s, whatever its mode. Shaking again restarts the 3
+minutes. Fresh positions from the others arrive within about 5–15 s (GPS
+wake-up plus their next send slot). Nothing else raises the rates: looking
+at the ring only keeps your own GPS on.
 
 **GPS search.** After a while indoors the receiver needs fresh orbit data,
 which takes longer than a short wake-up window. If a window ends without a
@@ -87,9 +90,6 @@ Switching modes:
     with open sky. That's acceptable.
   - During the festival: the GPS never loses power completely, so every fix
     after the first is a hot start.
-- A tracker in **Viewing** mode could also send a "someone is looking" flag,
-  so peers raise their send rate for a while. This gives the viewer fresher
-  data without everyone being in fast mode all the time.
 
 ## Hardware
 
@@ -183,7 +183,7 @@ up to +20 dBm (100 mW).
 header:    'F' 'S' | version(1) = 2 | sender id(1) | flags(1) | positions(1)
 positions: id(1) | lat i32 LE 1e-7°(4) | lon i32 LE 1e-7°(4) | age s u16 LE(2)   × positions
 batteries: id(1) | level(1) | age s u16 LE(2)                     × 0..8, to the end
-flags:     0x01 viewing (peers send fast for 2 min) | 0x02 low battery | 0x04 no fix
+flags:     0x01 viewing | 0x02 low battery | 0x04 no fix | 0x08 high accuracy requested
 level:     battery voltage = 2.50 V + level × 10 mV (2.50–5.05 V)
 ```
 
@@ -222,12 +222,14 @@ SF9 is a reasonable starting point: it gives good range in a crowd, and the
 - The base cycle is 10 s, with 8 slots of 1.25 s.
 - Tracker `i` starts sending 150 ms into slot `i`, counted from UTC
   midnight.
-- Viewing trackers send every cycle, carried every 6th (once a minute),
-  stationary every 30th (every 5 minutes).
+- Trackers send every 6th cycle (once a minute), stationary ones every
+  30th (every 5 minutes), and every cycle in high accuracy mode.
 - Slower modes use the same slot, so trackers in different modes never
   collide.
-- While a tracker is being viewed, everyone who hears it sends every cycle
-  for 2 minutes.
+- A shaken tracker sets the high-accuracy flag for 3 minutes. Every
+  tracker within 100 m of it (or at an unknown distance) that hears the
+  flag sends every cycle with its GPS on, until 30 s after the last
+  packet with the flag.
 
 A tracker without GPS time sends at random times instead (ALOHA). Later,
 for power, the radio should sleep between slots and only listen in the

@@ -66,6 +66,7 @@ Serial commands (115200 baud):
 | `x` | Clear the calibration. |
 | `d` | Turn the once-a-second status output on or off. |
 | `s` | Print the status once. |
+| `p` | High accuracy for 3 minutes, the same as shaking the tracker. |
 
 Firmware uploads erase flash, including a saved calibration. To keep a
 calibration, copy the numbers from the "Calibration saved" line into the
@@ -101,14 +102,15 @@ with `d`) shows each peer's voltage and its age, with `LOW` below 3.5 V.
   after 45 s; if it found nothing, the next one searches for up to 5 min
   (after a while indoors the receiver needs fresh orbit data). If the GPS
   stays silent while awake, it is sent another wake-up byte.
-- **Follow mode:** while another tracker is 10–50 m away (and for a minute
-  after), the GPS stays on and the tracker sends every cycle, whatever the
-  mode. The same applies for 2 minutes after hearing a tracker that is
-  being viewed.
+- **High accuracy:** shaking the tracker sideways while holding it flat
+  (4 pushes back and forth, see `SHAKE_*` in `stalker_config.h`) pulses
+  the ring twice. For 3 minutes it then keeps its GPS on, sends every
+  cycle, and sets the high-accuracy flag; trackers within 100 m that hear
+  it do the same (without the flag) until 30 s after its last packet. The
+  `p` command does the same as a shake.
 - **Transmit timing:** with GPS time, tracker `i` sends 150 ms into slot
-  `i` of each 10 s cycle. Viewing sends every cycle, carried every 6th,
-  stationary every 30th. Everyone sends every cycle for 2 minutes after
-  hearing a tracker that is being viewed. Before GPS time is available,
+  `i` of each 10 s cycle. Viewing and carried send every 6th cycle,
+  stationary every 30th, high accuracy every cycle. Before GPS time is available,
   transmit times are random.
 - **Duty cycle:** a rolling-hour budget enforces the 10% limit of the
   869.4–869.65 MHz sub-band.

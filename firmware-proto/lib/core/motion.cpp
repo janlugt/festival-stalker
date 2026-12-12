@@ -46,4 +46,31 @@ void MotionTracker::update(Vec3 a, uint32_t now_ms) {
   }
 }
 
+ShakeDetector::ShakeDetector()
+    : peaks_(0), dir_x_(0), dir_y_(0), peak_ms_(0), trigger_ms_(0), triggered_(false) {}
+
+bool ShakeDetector::update(Vec3 a, uint32_t now_ms) {
+  if (peaks_ && now_ms - peak_ms_ > SHAKE_GAP_MS) peaks_ = 0;
+  if (a.z < SHAKE_MIN_Z_G) {
+    peaks_ = 0;  // not held flat
+    return false;
+  }
+  // Held flat, x and y are horizontal: gravity is on z.
+  float h = sqrtf(a.x * a.x + a.y * a.y);
+  if (h < SHAKE_G) return false;
+  float x = a.x / h, y = a.y / h;
+  if (peaks_ == 0 || x * dir_x_ + y * dir_y_ < 0) {
+    peaks_++;  // a push in a new (opposite) direction
+    dir_x_ = x;
+    dir_y_ = y;
+  }
+  peak_ms_ = now_ms;
+  if (peaks_ < SHAKE_PEAKS) return false;
+  peaks_ = 0;
+  if (triggered_ && now_ms - trigger_ms_ < SHAKE_COOLDOWN_MS) return false;
+  triggered_ = true;
+  trigger_ms_ = now_ms;
+  return true;
+}
+
 }  // namespace stalker

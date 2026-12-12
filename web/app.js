@@ -15,6 +15,7 @@ const STALE_AFTER_S = 5 * 60; // STALE_AFTER_MS
 const FLAG_VIEWING = 0x01;
 const FLAG_LOW_BATTERY = 0x02;
 const FLAG_NO_FIX = 0x04;
+const FLAG_PRECISE = 0x08;
 const PALETTE = [
   [255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 180, 0],
   [255, 0, 255], [0, 255, 255], [255, 80, 0], [255, 255, 255],
@@ -208,7 +209,9 @@ function render() {
   const own = s.lat != null ? { lat: s.lat, lon: s.lon } : null;
 
   $('tracker-id').innerHTML = `<span class="swatch" style="background:${rgb(s.id)}"></span>${s.id}`;
-  const fast = s.fast ? `, fast updates${s.follow ? ' (a peer is 10–50 m away)' : ''}` : '';
+  const fast = s.precise
+    ? `, high accuracy (${s.preciseOwn ? `shaken here, ${fmtAge(s.preciseOwn)} left` : 'asked by a nearby tracker'})`
+    : '';
   $('s-mode').textContent = `${s.mode}${s.cal ? ' (calibrating)' : ''}${fast}`;
   $('s-hdg').textContent = `${s.hdg.toFixed(0)}°`;
   $('s-tilt').textContent = `${s.tilt.toFixed(0)}°`;
@@ -230,6 +233,7 @@ function render() {
       flags & FLAG_VIEWING ? 'viewing' : null,
       flags & FLAG_LOW_BATTERY ? 'low bat' : null,
       flags & FLAG_NO_FIX ? 'no fix' : null,
+      flags & FLAG_PRECISE ? 'shaken' : null,
       p.heard == null && p.lat != null ? 'relayed' : null,
     ].filter(Boolean);
     const stale = p.age != null && p.age > STALE_AFTER_S;

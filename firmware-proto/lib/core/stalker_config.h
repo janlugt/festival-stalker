@@ -40,26 +40,34 @@ const float MOTION_THRESHOLD_G = 0.02f;   // sample-to-sample change = motion
 const uint32_t VIEW_NEEDS_MOTION_WITHIN_MS = 60UL * 1000;  // flat on a table is not viewing
 const uint32_t STATIONARY_AFTER_MS = 3UL * 60 * 1000;
 
+// ── Shake for high accuracy ────────────────────────────────────────────────
+// Shaking a tracker sideways while holding it flat asks every tracker within
+// PRECISE_RANGE_M for high accuracy (GPS on, send every base cycle) for
+// PRECISE_MS. A shake is SHAKE_PEAKS sideways pushes of at least SHAKE_G,
+// each in the opposite direction of the one before and at most SHAKE_GAP_MS
+// apart, with gravity staying on the z axis (at least SHAKE_MIN_Z_G): held
+// flat. Jumping or dancing moves a flat tracker up and down instead.
+const float SHAKE_G = 0.6f;
+const float SHAKE_MIN_Z_G = 0.5f;
+const uint8_t SHAKE_PEAKS = 4;
+const uint32_t SHAKE_GAP_MS = 500;
+const uint32_t SHAKE_COOLDOWN_MS = 2000;  // one shake, one trigger
+const uint32_t PRECISE_MS = 3UL * 60 * 1000;
+const float PRECISE_RANGE_M = 100.0f;
+// Peers keep high accuracy this long after the last packet asking for it
+// (the shaker sends every base cycle, so a few missed packets are fine).
+const uint32_t PRECISE_HOLD_MS = 30UL * 1000;
+const uint32_t PRECISE_PULSE_MS = 800;    // ring confirms the shake: two pulses
+
 // ── Radio schedule ─────────────────────────────────────────────────────────
 // Every tracker sends in its own slot of a base cycle, timed by GPS (UTC).
 // Slower modes send only every Nth base cycle, in the same slot.
 const uint32_t BASE_CYCLE_MS = 10000;
 const uint32_t SLOT_MS = BASE_CYCLE_MS / MAX_TRACKERS;  // 1250 ms
 const uint32_t SLOT_GUARD_MS = 150;  // start this far into the slot
-const uint8_t CYCLES_VIEWING = 1;     // every 10 s
+const uint8_t CYCLES_PRECISE = 1;     // every 10 s
 const uint8_t CYCLES_CARRIED = 6;     // every 60 s
 const uint8_t CYCLES_STATIONARY = 30; // every 5 min
-const uint32_t VIEWER_BOOST_MS = 2UL * 60 * 1000;  // send fast while a peer is viewing
-// Follow mode: with another tracker between FOLLOW_MIN_M and FOLLOW_MAX_M,
-// positions go stale fast relative to the distance, so the GPS stays on and
-// the tracker sends every base cycle. Closer than FOLLOW_MIN_M the ring
-// blinks anyway; farther than FOLLOW_MAX_M the normal rate is good enough.
-// It lasts FOLLOW_HOLD_MS after the last time the condition held, and only
-// counts peer positions younger than FOLLOW_PEER_MAX_AGE_MS.
-const float FOLLOW_MIN_M = 10.0f;
-const float FOLLOW_MAX_M = 50.0f;
-const uint32_t FOLLOW_PEER_MAX_AGE_MS = 2UL * 60 * 1000;
-const uint32_t FOLLOW_HOLD_MS = 60UL * 1000;
 const float DUTY_CYCLE_LIMIT = 0.10f;  // 869.40–869.65 MHz sub-band
 
 }  // namespace stalker

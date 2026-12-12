@@ -5,7 +5,7 @@
 namespace stalker {
 
 PeerTable::PeerTable(uint8_t self_id)
-    : self_(self_id < MAX_TRACKERS ? self_id : 0), viewer_seen_(false), viewer_seen_ms_(0) {
+    : self_(self_id < MAX_TRACKERS ? self_id : 0), precise_seen_(false), precise_seen_ms_(0) {
   memset(peers_, 0, sizeof(peers_));
 }
 
@@ -31,11 +31,6 @@ uint8_t PeerTable::merge(const Packet& packet, int16_t rssi, uint32_t now_ms) {
   sender.heard_ms = now_ms;
   sender.rssi = rssi;
   sender.flags = packet.flags;
-  if (packet.flags & FLAG_VIEWING) {
-    viewer_seen_ = true;
-    viewer_seen_ms_ = now_ms;
-  }
-
   uint8_t updated = 0;
   for (uint8_t i = 0; i < packet.count && i < MAX_TRACKERS; i++) {
     const Entry& e = packet.entries[i];
@@ -58,6 +53,17 @@ uint8_t PeerTable::merge(const Packet& packet, int16_t rssi, uint32_t now_ms) {
       p.battery_known = true;
       p.battery_mv = b.mv;
       p.battery_ms = battery_ms;
+    }
+  }
+
+  // A shaken tracker asks for high accuracy: honour it if it is within
+  // PRECISE_RANGE_M, or if we can't tell (better too often than missing it).
+  if (packet.flags & FLAG_PRECISE) {
+    const Peer& self = peers_[self_];
+    if (!self.known || !sender.known ||
+        vectorTo(self.pos, sender.pos).distance_m <= PRECISE_RANGE_M) {
+      precise_seen_ = true;
+      precise_seen_ms_ = now_ms;
     }
   }
   return updated;
@@ -111,20 +117,8 @@ uint8_t PeerTable::knownOthers() const {
   return n;
 }
 
-bool PeerTable::peerInFollowRange(uint32_t now_ms) const {
-  const Peer& self = peers_[self_];
-  if (!self.known) return false;
-  for (uint8_t id = 0; id < MAX_TRACKERS; id++) {
-    const Peer& p = peers_[id];
-    if (id == self_ || !p.known || now_ms - p.fix_ms > FOLLOW_PEER_MAX_AGE_MS) continue;
-    float d = vectorTo(self.pos, p.pos).distance_m;
-    if (d >= FOLLOW_MIN_M && d <= FOLLOW_MAX_M) return true;
-  }
-  return false;
-}
-
-bool PeerTable::viewerActive(uint32_t now_ms) const {
-  return viewer_seen_ && now_ms - viewer_seen_ms_ < VIEWER_BOOST_MS;
+bool PeerTable::preciseRequested(uint32_t now_ms) const {
+  return precise_seen_ && now_ms - precise_seen_ms_ < PRECISE_HOLD_MS;
 }
 
 }  // namespace stalker

@@ -58,6 +58,7 @@ Gps gps;
 Radio radio;
 PeerTable peers(TRACKER_ID);
 MotionTracker motion;
+ShakeDetector shake;
 AngleFilter heading_filter;
 MagCalibration mag_cal = identityCalibration();
 MagCalibrator calibrator;
@@ -75,8 +76,8 @@ bool ring_lit = false;
 float battery_v = 0;
 
 bool gps_search = false;    // the last GPS window ended without a fix
-bool follow_seen = false;   // a peer was in follow range...
-uint32_t follow_ms = 0;     // ...at this time
+bool shaken = false;        // we were shaken (asked for high accuracy)...
+uint32_t shaken_ms = 0;     // ...at this time
 
 uint32_t last_imu_ms = 0, last_frame_ms = 0, last_status_ms = 0;
 uint32_t next_tx_ms = 0;
@@ -108,17 +109,17 @@ void readBattery() {
 
 float trueHeading() { return normalizeDeg(heading_filter.value() + MAG_DECLINATION_DEG); }
 
-bool followActive(uint32_t now) { return follow_seen && now - follow_ms < FOLLOW_HOLD_MS; }
-
-// Send every cycle and keep the GPS on: someone is looking at a ring (us or
-// a peer), or a peer is close enough that positions go stale fast.
-bool fastUpdates(uint32_t now) {
-  return mode == MODE_VIEWING || peers.viewerActive(now) || followActive(now);
+// High accuracy (GPS on, send every cycle): we were shaken in the last
+// PRECISE_MS, or a shaken tracker nearby asked for it.
+uint32_t ownPreciseLeftMs(uint32_t now) {
+  if (!shaken || now - shaken_ms >= PRECISE_MS) return 0;
+  return PRECISE_MS - (now - shaken_ms);
 }
+bool precise(uint32_t now) { return ownPreciseLeftMs(now) > 0 || peers.preciseRequested(now); }
 
 uint8_t cyclesNow(uint32_t now) {
-  if (fastUpdates(now)) return CYCLES_VIEWING;
-  return mode == MODE_CARRIED ? CYCLES_CARRIED : CYCLES_STATIONARY;
+  if (precise(now)) return CYCLES_PRECISE;
+  return mode == MODE_STATIONARY ? CYCLES_STATIONARY : CYCLES_CARRIED;
 }
 
 void scheduleTx(uint32_t now) {
@@ -134,6 +135,7 @@ void scheduleTx(uint32_t now) {
 void transmit(uint32_t now) {
   uint8_t flags = 0;
   if (mode == MODE_VIEWING) flags |= FLAG_VIEWING;
+  if (ownPreciseLeftMs(now) > 0) flags |= FLAG_PRECISE;
   if (battery_v > 1.0f && battery_v * 1000.0f < LOW_BATTERY_MV) flags |= FLAG_LOW_BATTERY;
   Packet packet;
   peers.fillPacket(&packet, flags, now);
@@ -183,6 +185,11 @@ void updateImu(uint32_t now) {
   Vec3 a, m;
   if (!imu_ok || !imu.read(&a, &m)) return;
   motion.update(a, now);
+  if (!calibrating && shake.update(a, now)) {
+    shaken = true;
+    shaken_ms = now;
+    if (debug) Serial.println("shake: high accuracy for 3 min, for trackers within 100 m");
+  }
 
   if (calibrating) {
     calibrator.add(m);
@@ -203,8 +210,9 @@ void updateImu(uint32_t now) {
 }
 
 void updateGpsPower(uint32_t now) {
-  // Stay on until the first fix (cold start), and while updates are fast.
-  if (!gps.everFixed() || fastUpdates(now)) {
+  // Stay on until the first fix (cold start), while someone looks at the
+  // ring, and in high accuracy mode.
+  if (!gps.everFixed() || mode == MODE_VIEWING || precise(now)) {
     gps.wake(now);
     if (gps.hasFixSince(now - 2000)) gps_search = false;
     return;
@@ -233,6 +241,17 @@ void render(uint32_t now) {
   Rgb frame[NUM_LEDS];
   if (calibrating) {
     renderCalibrating(now, DISPLAY_CONFIG, frame);
+    showFrame(frame);
+    return;
+  }
+  if (shaken && now - shaken_ms < PRECISE_PULSE_MS) {
+    // Confirm the shake: the whole ring pulses twice in our color.
+    uint32_t t = now - shaken_ms;
+    bool on = t < PRECISE_PULSE_MS / 4 || (t >= PRECISE_PULSE_MS / 2 && t < 3 * PRECISE_PULSE_MS / 4);
+    Rgb c = trackerColor(TRACKER_ID);
+    Rgb lit = {(uint8_t)(c.r / 4), (uint8_t)(c.g / 4), (uint8_t)(c.b / 4)};
+    Rgb dark = {0, 0, 0};
+    for (uint8_t i = 0; i < NUM_LEDS; i++) frame[i] = on ? lit : dark;
     showFrame(frame);
     return;
   }
@@ -309,8 +328,8 @@ void printJson(uint32_t now) {
   Serial.printf(",\"gpsFor\":%lu,\"search\":%s,\"nudges\":%lu",
                 (unsigned long)((now - gps.stateSinceMs()) / 1000), gps_search ? "true" : "false",
                 (unsigned long)gps.nudges());
-  Serial.printf(",\"follow\":%s,\"fast\":%s,\"cycles\":%u", followActive(now) ? "true" : "false",
-                fastUpdates(now) ? "true" : "false", tx_cycles);
+  Serial.printf(",\"precise\":%s,\"preciseOwn\":%lu,\"cycles\":%u", precise(now) ? "true" : "false",
+                (unsigned long)(ownPreciseLeftMs(now) / 1000), tx_cycles);
   if (self.known) {
     Serial.printf(",\"lat\":%.7f,\"lon\":%.7f", self.pos.lat_e7 * 1e-7, self.pos.lon_e7 * 1e-7);
     Serial.printf(",\"age\":%lu", (unsigned long)(peers.ageMs(TRACKER_ID, now) / 1000));
@@ -384,6 +403,11 @@ void handleSerial(uint32_t now) {
       case 's':
         printStatus(now);
         break;
+      case 'p':  // same as shaking the tracker
+        shaken = true;
+        shaken_ms = now;
+        Serial.println("High accuracy for 3 min, for trackers within 100 m");
+        break;
       case 'J':
         json = true;
         break;
@@ -393,7 +417,7 @@ void handleSerial(uint32_t now) {
       case '?':
       case 'h':
         Serial.println("Commands: c=calibrate compass  x=clear calibration  d=toggle debug");
-        Serial.println("          s=status  J/j=JSON status lines on/off");
+        Serial.println("          s=status  J/j=JSON status lines on/off  p=high accuracy (like a shake)");
         break;
       default:
         break;
@@ -467,11 +491,6 @@ void loop() {
   if (now - last_status_ms >= STATUS_PERIOD_MS) {
     last_status_ms = now;
     peers.expire(now);
-    if (peers.peerInFollowRange(now)) {
-      if (debug && !followActive(now)) Serial.println("follow: a peer is 10-50 m away, fast updates");
-      follow_seen = true;
-      follow_ms = now;
-    }
     readBattery();
     digitalWrite(board::LED_PIN, (now / 1000) % 2 == 0 && !peers.ownKnown());  // blink until first fix
     if (debug) printStatus(now);

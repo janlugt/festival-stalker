@@ -271,12 +271,6 @@ static void test_peers() {
   CHECK(out.entries[1].id == 0 && out.entries[1].age_s == 3);
   CHECK(out.entries[2].id == 2 && out.entries[2].age_s == 7);
 
-  // Viewer boost.
-  CHECK(!t.viewerActive(now));
-  CHECK(t.merge(makePacket(0, FLAG_VIEWING), -80, now + 4000) == 0);
-  CHECK(t.viewerActive(now + 4000 + VIEWER_BOOST_MS - 1));
-  CHECK(!t.viewerActive(now + 4000 + VIEWER_BOOST_MS));
-
   // Packets from ourselves (echoes) are ignored entirely.
   Packet echo = makePacket(1, FLAG_VIEWING);
   addEntry(&echo, 5, ll(1, 1), 0);
@@ -320,27 +314,28 @@ static void test_peers() {
   CHECK(fr.ownFresh(now + OWN_FIX_MAX_AGE_MS));
   CHECK(!fr.ownFresh(now + OWN_FIX_MAX_AGE_MS + 1));
 
-  // Follow range: only fresh peers between FOLLOW_MIN_M and FOLLOW_MAX_M.
-  PeerTable fo(0);
-  Packet fp = makePacket(1, 0);
-  addEntry(&fp, 1, ll(52.0003, 5), 0);  // ~33 m north
-  fo.merge(fp, -60, now);
-  CHECK(!fo.peerInFollowRange(now));    // no own position yet
-  fo.setOwn(ll(52, 5), now);
-  CHECK(fo.peerInFollowRange(now));
-  CHECK(!fo.peerInFollowRange(now + FOLLOW_PEER_MAX_AGE_MS + 1));  // too old
-  Packet close5 = makePacket(1, 0);
-  addEntry(&close5, 1, ll(52.00004, 5), 0);  // ~4 m: close enough already
-  fo.merge(close5, -60, now + 1000);
-  CHECK(!fo.peerInFollowRange(now + 1000));
-  Packet far = makePacket(1, 0);
-  addEntry(&far, 1, ll(52.001, 5), 0);  // ~111 m
-  fo.merge(far, -60, now + 2000);
-  CHECK(!fo.peerInFollowRange(now + 2000));
-  Packet two = makePacket(2, 0);
-  addEntry(&two, 2, ll(52, 5.0007), 0);  // ~48 m east
-  fo.merge(two, -60, now + 2000);
-  CHECK(fo.peerInFollowRange(now + 2000));  // any peer in range counts
+  // High-accuracy requests: from a shaken tracker within PRECISE_RANGE_M.
+  PeerTable pr(0);
+  Packet shaken = makePacket(1, FLAG_PRECISE);
+  addEntry(&shaken, 1, ll(52.0008, 5), 0);  // ~89 m north
+  CHECK(!pr.preciseRequested(now));
+  pr.merge(shaken, -60, now);
+  CHECK(pr.preciseRequested(now));  // own position unknown: honour it
+  CHECK(pr.preciseRequested(now + PRECISE_HOLD_MS - 1));
+  CHECK(!pr.preciseRequested(now + PRECISE_HOLD_MS));
+  pr.setOwn(ll(52, 5), now);
+  pr.merge(shaken, -60, now + 100000);
+  CHECK(pr.preciseRequested(now + 100000));  // within 100 m
+  Packet far_shaken = makePacket(2, FLAG_PRECISE);
+  addEntry(&far_shaken, 2, ll(52.0012, 5), 0);  // ~133 m
+  pr.merge(far_shaken, -60, now + 200000);
+  CHECK(!pr.preciseRequested(now + 200000));
+  Packet nopos = makePacket(3, FLAG_PRECISE | FLAG_NO_FIX);  // sender has no fix
+  pr.merge(nopos, -60, now + 300000);
+  CHECK(pr.preciseRequested(now + 300000));
+  Packet plain = makePacket(1, FLAG_VIEWING);  // viewing alone asks for nothing
+  pr.merge(plain, -60, now + 400000);
+  CHECK(!pr.preciseRequested(now + 400000));
 
   // Expiry forgets others, never ourselves.
   t.expire(now + FORGET_AFTER_MS + 10000);
@@ -488,6 +483,59 @@ static void test_motion() {
   t += 50;
   m.update(hanging, t);
   CHECK(m.mode() == MODE_CARRIED);
+
+  // Shake: sideways pushes back and forth while held flat.
+  ShakeDetector sh;
+  uint32_t st = 1000000;
+  auto push = [&](float x, float y, float z) {
+    st += 50;
+    return sh.update({x, y, z}, st);
+  };
+  bool fired = false;
+  for (int i = 0; i < 3; i++) {  // 3 pushes: not yet
+    fired |= push(i % 2 ? -0.9f : 0.9f, 0.1f, 1.0f);
+    fired |= push(0.0f, 0.0f, 1.0f);
+  }
+  CHECK(!fired);
+  CHECK(push(-0.9f, -0.1f, 1.0f));  // the 4th push in the opposite direction
+  // Keeping on shaking doesn't trigger again right away.
+  fired = false;
+  for (int i = 0; i < 8; i++) fired |= push(i % 2 ? 0.9f : -0.9f, 0.0f, 1.0f);
+  CHECK(!fired);
+  // After the cooldown, a new shake triggers again (y axis works too).
+  st += SHAKE_COOLDOWN_MS;
+  fired = false;
+  for (int i = 0; i < 4; i++) fired |= push(0.0f, i % 2 ? -0.8f : 0.8f, 0.9f);
+  CHECK(fired);
+
+  // Pushes in the same direction (a bump, walking) don't count.
+  ShakeDetector sh2;
+  fired = false;
+  for (int i = 0; i < 10; i++) {
+    st += 50;
+    fired |= sh2.update({0.9f, 0.0f, 1.0f}, st);
+    st += 50;
+    fired |= sh2.update({0.0f, 0.0f, 1.0f}, st);
+  }
+  CHECK(!fired);
+  // Too slow: more than SHAKE_GAP_MS between pushes.
+  for (int i = 0; i < 6; i++) {
+    st += SHAKE_GAP_MS + 50;
+    fired |= sh2.update({i % 2 ? -0.9f : 0.9f, 0.0f, 1.0f}, st);
+  }
+  CHECK(!fired);
+  // Not flat (hanging): gravity off the z axis, nothing counts.
+  for (int i = 0; i < 8; i++) {
+    st += 50;
+    fired |= sh2.update({i % 2 ? -0.9f : 0.9f, 0.0f, 0.2f}, st);
+  }
+  CHECK(!fired);
+  // Up and down while flat (jumping): no sideways pushes.
+  for (int i = 0; i < 8; i++) {
+    st += 50;
+    fired |= sh2.update({0.1f, 0.0f, i % 2 ? 0.3f : 1.9f}, st);
+  }
+  CHECK(!fired);
 }
 
 // ── schedule ─────────────────────────────────────────────────────────────
@@ -506,7 +554,7 @@ static void test_schedule() {
   for (uint8_t id = 0; id < MAX_TRACKERS; id++) {
     uint32_t t = 7UL * 60000 + 1;
     uint32_t w = msUntilSlot(t, id, CYCLES_STATIONARY);
-    CHECK(msUntilSlot(t + w, id, CYCLES_VIEWING) == 0);
+    CHECK(msUntilSlot(t + w, id, CYCLES_PRECISE) == 0);
   }
   // Wraps at midnight.
   CHECK(msUntilSlot(MS_PER_DAY - 100, 0, 1) == 250);

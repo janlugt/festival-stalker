@@ -28,9 +28,10 @@ const uint8_t BATTERY_LEN = 4;
 const uint8_t MAX_PACKET_LEN = HEADER_LEN + MAX_TRACKERS * (ENTRY_LEN + BATTERY_LEN);
 
 enum PacketFlags {
-  FLAG_VIEWING = 0x01,      // sender is being looked at: peers should send fast
+  FLAG_VIEWING = 0x01,      // sender is being looked at (informational)
   FLAG_LOW_BATTERY = 0x02,  // sender's own battery is below LOW_BATTERY_MV
   FLAG_NO_FIX = 0x04,       // sender has no GPS fix (and no own entry)
+  FLAG_PRECISE = 0x08,      // sender was shaken: peers within PRECISE_RANGE_M go high accuracy
 };
 
 struct Entry {

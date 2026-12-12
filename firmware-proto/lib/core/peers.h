@@ -61,20 +61,15 @@ class PeerTable {
   }
   uint8_t knownOthers() const;
 
-  // True if a tracker that is being looked at has sent a packet within
-  // VIEWER_BOOST_MS.
-  bool viewerActive(uint32_t now_ms) const;
-
-  // True if another tracker, with a position younger than
-  // FOLLOW_PEER_MAX_AGE_MS, is between FOLLOW_MIN_M and FOLLOW_MAX_M from our
-  // own (known) position.
-  bool peerInFollowRange(uint32_t now_ms) const;
+  // True if a tracker within PRECISE_RANGE_M (or at an unknown distance)
+  // sent a packet with FLAG_PRECISE in the last PRECISE_HOLD_MS.
+  bool preciseRequested(uint32_t now_ms) const;
 
  private:
   uint8_t self_;
   Peer peers_[MAX_TRACKERS];
-  bool viewer_seen_;
-  uint32_t viewer_seen_ms_;
+  bool precise_seen_;
+  uint32_t precise_seen_ms_;
 };
 
 }  // namespace stalker

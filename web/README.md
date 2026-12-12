@@ -71,7 +71,7 @@ when the lines stop). The JSON fields:
 | `tilt`, `hdg` | tilt and true heading in degrees |
 | `gps`, `sats` | GPS awake; satellites in use |
 | `gpsFor`, `search`, `nudges` | seconds in the current GPS state; the next/current window searches long; times a silent GPS was woken again |
-| `follow`, `fast`, `cycles` | a peer is 10–50 m away; fast updates (viewing, viewer boost or follow); sending every N base cycles |
+| `precise`, `preciseOwn`, `cycles` | high accuracy mode (shaken here or asked by a tracker within 100 m); seconds left of our own shake; sending every N base cycles |
 | `lat`, `lon`, `age` | own fix and its age in s (only with a fix) |
 | `bat` | own battery in mV |
 | `tx`, `txSkip`, `rx`, `rxBad`, `dutyMs` | packets sent, skipped for the duty cycle, received, rejected; airtime used in the last hour |
