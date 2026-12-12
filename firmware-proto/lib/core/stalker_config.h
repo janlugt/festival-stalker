@@ -57,7 +57,7 @@ const float PRECISE_RANGE_M = 100.0f;
 // Peers keep high accuracy this long after the last packet asking for it
 // (the shaker sends every base cycle, so a few missed packets are fine).
 const uint32_t PRECISE_HOLD_MS = 30UL * 1000;
-const uint32_t PRECISE_PULSE_MS = 800;    // ring confirms the shake: two pulses
+const uint32_t PRECISE_PULSE_MS = 2400;   // ring confirms the shake: two soft pulses
 
 // ── Radio schedule ─────────────────────────────────────────────────────────
 // Every tracker sends in its own slot of a base cycle, timed by GPS (UTC).

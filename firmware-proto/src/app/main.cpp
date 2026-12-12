@@ -245,13 +245,13 @@ void render(uint32_t now) {
     return;
   }
   if (shaken && now - shaken_ms < PRECISE_PULSE_MS) {
-    // Confirm the shake: the whole ring pulses twice in our color.
-    uint32_t t = now - shaken_ms;
-    bool on = t < PRECISE_PULSE_MS / 4 || (t >= PRECISE_PULSE_MS / 2 && t < 3 * PRECISE_PULSE_MS / 4);
+    // Confirm the shake: the whole ring fades in and out twice in our color.
+    float phase = (float)(now - shaken_ms) / PRECISE_PULSE_MS;  // 0..1
+    float level = 0.5f - 0.5f * cosf(phase * 4.0f * (float)M_PI);  // two smooth bumps
+    level = level * level / 6.0f;  // perceptually smoother, and dim
     Rgb c = trackerColor(TRACKER_ID);
-    Rgb lit = {(uint8_t)(c.r / 4), (uint8_t)(c.g / 4), (uint8_t)(c.b / 4)};
-    Rgb dark = {0, 0, 0};
-    for (uint8_t i = 0; i < NUM_LEDS; i++) frame[i] = on ? lit : dark;
+    Rgb lit = {(uint8_t)(c.r * level), (uint8_t)(c.g * level), (uint8_t)(c.b * level)};
+    for (uint8_t i = 0; i < NUM_LEDS; i++) frame[i] = lit;
     showFrame(frame);
     return;
   }
